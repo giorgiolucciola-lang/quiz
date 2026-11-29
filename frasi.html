@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>English Practice · Frasi</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#faf9f7; --surface:#ffffff; --surface2:#f5f3ef; --border:#e8e4dc; --border2:#d0ccc4;
+    --accent:#2e6a4e; --accent-light:#e8f4ee; --accent-dim:#a8c8b8;
+    --text:#1a1814; --text2:#6a6560; --text3:#a8a49e;
+    --green:#2a7a4a; --green-bg:#eaf5ee; --green-border:#b0d8be;
+    --red:#c0392b; --red-bg:#fdf0ee; --red-border:#e8b0a8;
+    --amber:#b45309; --amber-bg:#fef6e7; --amber-border:#f0d29a;
+    --radius:10px;
+  }
+  *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Outfit',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+  nav { display:flex; align-items:center; justify-content:space-between; padding:14px 24px;
+        border-bottom:1px solid var(--border); background:var(--surface); position:sticky; top:0; z-index:100; flex-wrap:wrap; gap:10px; }
+  .nav-title { font-family:'Lora',serif; font-size:18px; color:var(--accent); font-weight:500; }
+  .nav-title a { color:var(--text3); text-decoration:none; font-family:'Outfit',sans-serif; font-size:13px; margin-right:8px; }
+  .nav-title a:hover { color:var(--accent); }
+  .nav-tabs { display:flex; gap:4px; flex-wrap:wrap; }
+  .tab-btn { padding:6px 15px; border-radius:20px; border:1px solid transparent; background:transparent; color:var(--text2);
+             font-family:'Outfit',sans-serif; font-size:13px; font-weight:500; cursor:pointer; transition:all .2s; text-decoration:none; }
+  .tab-btn:hover { color:var(--text); border-color:var(--border2); }
+  .tab-btn.active { background:var(--accent-light); color:var(--accent); border-color:var(--accent-dim); }
+  #sync-status { font-size:11px; color:var(--text3); display:flex; align-items:center; gap:5px; }
+  #sync-dot { width:8px; height:8px; border-radius:50%; background:#d0ccc4; display:inline-block; }
+  #ai-badge { font-size:11px; padding:3px 9px; border-radius:20px; border:1px solid var(--border2); color:var(--text3); cursor:pointer; }
+  #ai-badge.on { background:var(--accent-light); color:var(--accent); border-color:var(--accent-dim); }
+
+  .section { display:none; padding:24px; max-width:760px; margin:0 auto; }
+  .section.active { display:block; }
+
+  .controls { display:flex; gap:10px; margin-bottom:18px; flex-wrap:wrap; align-items:center; }
+  select { padding:8px 14px; background:var(--surface); border:1px solid var(--border2); border-radius:var(--radius);
+           color:var(--text); font-family:'Outfit',sans-serif; font-size:14px; cursor:pointer; outline:none; max-width:100%; }
+  .btn { padding:8px 18px; border-radius:var(--radius); border:1px solid var(--border2); background:var(--surface); color:var(--text);
+         font-family:'Outfit',sans-serif; font-size:14px; font-weight:500; cursor:pointer; transition:all .15s; }
+  .btn:hover { border-color:var(--accent); color:var(--accent); }
+  .btn.primary { background:var(--accent); color:#fff; border-color:var(--accent); font-weight:600; }
+  .btn.primary:hover { background:#235a3f; border-color:#235a3f; color:#fff; }
+  .btn:disabled { opacity:.5; cursor:default; }
+  .btn.small { padding:5px 12px; font-size:13px; }
+
+  .round-bar { display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--text2); margin-bottom:6px; flex-wrap:wrap; gap:8px; }
+  .track { height:8px; background:var(--border); border-radius:4px; overflow:hidden; display:flex; margin-bottom:18px; }
+  .seg-ok { background:#22c55e; height:100%; transition:width .4s; }
+  .seg-ko { background:#ef4444; height:100%; transition:width .4s; }
+  .pill { display:inline-flex; align-items:center; gap:5px; }
+  .pill i { width:10px; height:10px; border-radius:50%; display:inline-block; }
+
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:26px; margin-bottom:16px; box-shadow:0 1px 4px rgba(0,0,0,.05); }
+  .card-label { font-size:12px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--text3); margin-bottom:10px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .tag { font-size:10px; font-weight:600; letter-spacing:.06em; padding:2px 8px; border-radius:4px; text-transform:uppercase; }
+  .tag-idiom { background:#f3eefb; color:#6b4a9a; border:1px solid #d6c8ee; }
+  .tag-gram  { background:#eef0f8; color:#4a5a9a; border:1px solid #b8c0e0; }
+  .tag-speak { background:#e8f4ee; color:#2a7a4a; border:1px solid #b0d8be; }
+  .tag-text  { background:var(--amber-bg); color:var(--amber); border:1px solid var(--amber-border); }
+  .q-main { font-family:'Lora',serif; font-size:26px; line-height:1.35; color:var(--text); margin-bottom:6px; }
+  .q-sub { font-size:15px; color:var(--text2); margin-bottom:18px; }
+  .gap { display:inline-block; min-width:70px; border-bottom:2px solid var(--accent); color:var(--accent); text-align:center; padding:0 4px; }
+  .gap.ok { color:var(--green); border-color:var(--green); }
+  .gap.ko { color:var(--red); border-color:var(--red); }
+
+  .text-ctx { font-size:14px; color:var(--text2); font-style:italic; margin-bottom:14px; }
+  .text-lines { margin-bottom:16px; border-left:3px solid var(--border); padding-left:14px; }
+  .tl { margin-bottom:10px; font-size:15px; line-height:1.45; }
+  .tl .tl-it { color:var(--text3); }
+  .tl .tl-en { color:var(--green); font-size:14px; }
+  .tl .tl-en.ko { color:var(--red); }
+  .tl.current .tl-it { font-family:'Lora',serif; font-size:22px; color:var(--text); }
+  .tl.todo .tl-it { color:var(--border2); }
+
+  .input-row { display:flex; gap:8px; align-items:flex-start; }
+  .answer { flex:1; padding:12px 16px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; color:var(--text);
+            font-family:'Outfit',sans-serif; font-size:16px; outline:none; resize:vertical; min-height:48px; line-height:1.4; width:100%; }
+  .answer:focus { border-color:var(--accent); background:#fff; }
+  .answer.correct { border-color:#4caf7a; background:#e8f8ef; color:#1a6e3a; }
+  .answer.wrong { border-color:#e05555; background:#fdeaea; color:#c0392b; }
+  .answer.minor { border-color:#e0a84a; background:var(--amber-bg); color:var(--amber); }
+  .round-btn { width:38px; height:38px; border-radius:50%; border:1px solid var(--border2); background:var(--surface2); cursor:pointer;
+               display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:all .15s; }
+  .round-btn:hover { border-color:var(--accent); }
+  .round-btn svg { width:15px; height:15px; fill:var(--text2); }
+  .round-btn.playing, .round-btn.listening { background:var(--accent); border-color:var(--accent); }
+  .round-btn.listening { background:var(--red); border-color:var(--red); }
+  .round-btn.playing svg, .round-btn.listening svg { fill:#fff; }
+  body.no-speech .mic-btn { display:none; }
+
+  .answer-row { display:flex; gap:10px; margin-top:16px; align-items:center; flex-wrap:wrap; }
+  .feedback { flex:1; font-size:16px; font-weight:500; min-height:20px; }
+  .feedback.correct { color:var(--green); } .feedback.wrong { color:var(--red); } .feedback.minor { color:var(--amber); } .feedback.wait { color:var(--text3); }
+  .reveal { margin-top:14px; padding:14px 16px; border-radius:8px; font-size:15px; line-height:1.5; }
+  .reveal.ok { background:var(--green-bg); border-left:3px solid var(--green-border); }
+  .reveal.ko { background:var(--red-bg); border-left:3px solid var(--red-border); }
+  .reveal.mi { background:var(--amber-bg); border-left:3px solid var(--amber-border); }
+  .reveal.neutral { background:var(--surface2); border-left:3px solid var(--border2); }
+  .reveal .lbl { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.08em; color:var(--text3); display:block; margin-top:8px; }
+  .reveal .lbl:first-child { margin-top:0; }
+  .reveal .en { font-weight:500; color:var(--text); }
+  .reveal .why { color:var(--text2); }
+  .reveal .alt { color:var(--text2); font-size:13px; }
+  .reveal .row-audio { display:flex; gap:10px; align-items:center; }
+  .diff-x { background:#fbd5d0; color:var(--red); border-radius:3px; padding:0 2px; }
+  .self-btns { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+  .spinner { display:inline-block; width:14px; height:14px; border:2px solid var(--border2); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; vertical-align:-2px; margin-right:6px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  .done-box { text-align:center; padding:20px 0; }
+  .done-box h2 { font-family:'Lora',serif; font-weight:500; color:var(--accent); margin-bottom:10px; }
+  .done-box p { color:var(--text2); margin-bottom:18px; }
+
+  .totals { font-size:12px; color:var(--text3); margin-top:6px; }
+
+  /* ERRORI */
+  .err-card { background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--red-border); border-radius:var(--radius); padding:14px 18px; margin-bottom:10px; }
+  .err-top { display:flex; justify-content:space-between; gap:10px; align-items:flex-start; }
+  .err-it { font-size:15px; font-weight:500; }
+  .err-your { font-size:14px; color:var(--red); text-decoration:line-through; margin-top:4px; }
+  .err-ref { font-size:14px; color:var(--accent); font-weight:500; margin-top:2px; }
+  .err-why { font-size:13px; color:var(--text2); margin-top:4px; }
+  .err-meta { font-size:11px; color:var(--text3); white-space:nowrap; }
+  .link { font-size:13px; color:var(--text3); cursor:pointer; text-decoration:underline; background:none; border:none; font-family:inherit; }
+  .link:hover { color:var(--red); }
+  .empty { text-align:center; padding:48px 24px; color:var(--text3); font-size:15px; }
+
+  /* IMPOSTAZIONI */
+  .set-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:22px; margin-bottom:16px; }
+  .set-card h3 { font-family:'Lora',serif; font-weight:500; color:var(--accent); margin-bottom:10px; font-size:17px; }
+  .set-card p, .set-card li { font-size:14px; color:var(--text2); line-height:1.6; }
+  .set-card ol { padding-left:20px; margin:8px 0; }
+  .key-input { width:100%; padding:10px 14px; background:var(--surface2); border:1px solid var(--border2); border-radius:8px; font-family:monospace; font-size:14px; outline:none; margin:10px 0; }
+  .key-input:focus { border-color:var(--accent); }
+  .set-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  #key-status { font-size:13px; }
+  .chk { display:flex; gap:8px; align-items:center; font-size:14px; color:var(--text); margin-top:12px; cursor:pointer; }
+  .chk input { width:18px; height:18px; accent-color:var(--accent); }
+
+  .app-footer { text-align:center; padding:32px 24px 24px; font-size:12px; color:var(--text3); border-top:1px solid var(--border); margin-top:40px; }
+
+  @media (max-width:560px) {
+    .section { padding:16px; }
+    .card { padding:18px; }
+    .q-main { font-size:21px; }
+    .tl.current .tl-it { font-size:19px; }
+    nav { padding:12px 14px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi</span>
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="showSection('ex', this)">Esercizi</button>
+    <button class="tab-btn" onclick="showSection('err', this)">Errori <span id="nav-err"></span></button>
+    <button class="tab-btn" onclick="showSection('set', this)">Impostazioni</button>
+  </div>
+  <span id="ai-badge" onclick="showSection('set', document.querySelectorAll('.tab-btn')[2])" title="Correzione con Claude">Claude: spento</span>
+  <div id="sync-status" title="Sincronizzazione tra dispositivi"><span id="sync-dot"></span><span id="sync-label">sync...</span></div>
+</nav>
+
+<!-- ESERCIZI -->
+<div class="section active" id="sec-ex">
+  <div class="controls">
+    <select id="type-select" onchange="onTypeChange()">
+      <option value="mix">🔀 Misto (idiomi, grammatica, parlato)</option>
+      <option value="idiom">💬 Espressioni idiomatiche</option>
+      <option value="gram">📐 Grammatica: completa la frase</option>
+      <option value="speak">🗣️ Frasi del parlato</option>
+      <option value="text">📄 Testi lunghi (dialoghi e racconti)</option>
+    </select>
+    <select id="rule-select" onchange="newRound()" style="display:none"></select>
+    <button class="btn" onclick="newRound()">Ricomincia</button>
+  </div>
+  <div class="round-bar">
+    <span id="round-pos">—</span>
+    <span>
+      <span class="pill"><i style="background:#22c55e"></i><span id="round-ok">0</span></span>
+      &nbsp;<span class="pill"><i style="background:#ef4444"></i><span id="round-ko">0</span></span>
+    </span>
+  </div>
+  <div class="track"><div class="seg-ok" id="bar-ok" style="width:0%"></div><div class="seg-ko" id="bar-ko" style="width:0%"></div></div>
+  <div class="card" id="card"></div>
+  <div class="totals" id="totals"></div>
+</div>
+
+<!-- ERRORI -->
+<div class="section" id="sec-err">
+  <div class="controls">
+    <button class="btn primary" id="review-btn" onclick="startReview()">▶ Ripassa gli errori</button>
+    <select id="err-filter" onchange="renderErrors()">
+      <option value="all">Tutti i tipi</option>
+      <option value="idiom">Espressioni idiomatiche</option>
+      <option value="gram">Grammatica</option>
+      <option value="speak">Frasi del parlato</option>
+      <option value="text">Testi lunghi</option>
+    </select>
+  </div>
+  <div id="err-list"></div>
+  <div style="margin-top:16px;"><button class="link" onclick="clearErrors()">Azzera tutti gli errori delle frasi</button></div>
+</div>
+
+<!-- IMPOSTAZIONI -->
+<div class="section" id="sec-set">
+  <div class="set-card">
+    <h3>Correzione con Claude</h3>
+    <p>Quando la tua risposta non coincide con una delle mie, l'app la manda a Claude, che la giudica come farebbe un insegnante: accetta le varianti corrette, ti dà la versione corretta e ti spiega l'errore in italiano.</p>
+    <input type="password" id="key-input" class="key-input" placeholder="Incolla qui la chiave (inizia con sk-ant-...)" autocomplete="off" spellcheck="false">
+    <div class="set-row">
+      <button class="btn primary" onclick="saveKey()">Salva e prova</button>
+      <button class="btn" onclick="removeKey()">Rimuovi chiave</button>
+      <span id="key-status"></span>
+    </div>
+    <label class="chk"><input type="checkbox" id="ai-toggle" onchange="toggleAI(this.checked)"> Usa Claude per correggere</label>
+    <p style="margin-top:12px;font-size:13px;color:var(--text3);">🔒 La chiave resta salvata <strong>solo su questo dispositivo</strong>: non va su GitHub né nella sincronizzazione. Va inserita una volta sul Mac e una volta sull'iPhone.</p>
+  </div>
+  <div class="set-card">
+    <h3>Come ottenere la chiave (una volta sola)</h3>
+    <ol>
+      <li>Apri <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> e crea un account (è diverso dall'abbonamento Claude).</li>
+      <li>Vai su <strong>Billing</strong> e ricarica un piccolo credito, per esempio 5 $.</li>
+      <li>Consigliato: in <strong>Limits</strong> imposta un tetto di spesa mensile basso (es. 5 $), così non puoi mai spendere di più.</li>
+      <li>Vai su <strong>API Keys</strong> → <strong>Create Key</strong>, dalle un nome (es. "English Practice") e copiala.</li>
+      <li>Incollala qui sopra e premi <strong>Salva e prova</strong>.</li>
+    </ol>
+    <p><strong>Costo:</strong> uso il modello più economico (Claude Haiku 5.5). Ogni correzione costa circa 0,0002 $: con 1 $ fai circa 5.000 correzioni. Claude viene chiamato solo quando la risposta non coincide già con una delle mie.</p>
+  </div>
+  <div class="set-card">
+    <h3>Dati</h3>
+    <p>Contenuti: <code>frasi-data.js</code> (60 espressioni, 100 frasi di grammatica, 80 frasi del parlato, 15 testi). Progressi ed errori: <code>ep_frasi_stats</code>, <code>ep_frasi_errors</code>, sincronizzati su Firebase nel documento <code>sync/giorgio_frasi</code>. Il giro in corso (<code>ep_frasi_session</code>) resta sul dispositivo.</p>
+    <p style="margin-top:8px;"><button class="link" onclick="resetStats()">Azzera i progressi delle frasi</button></p>
+  </div>
+</div>
+
+<div class="app-footer">English Practice · Frasi · v1.16 · 29 novembre 2026 · Idiomi, grammatica, parlato, testi lunghi + correzione con Claude</div>
+
+<script src="frasi-data.js"></script>
+<script>
+// ════════════════════════════════════════════════════════════
+//  STATO
+// ════════════════════════════════════════════════════════════
+const ROUND_SIZE = 20, ROUND_TEXTS = 3;
+const MODEL = 'claude-haiku-5-5';
+const BY_ID = {}; FRASI_ALL.forEach(x => BY_ID[x.id] = x);
+
+let stats  = loadJSON('ep_frasi_stats', {});   // { key: {ok, ko, t} }
+let errors = loadJSON('ep_frasi_errors', {});  // { key: {key, id, line, it, ref, your, fix, why, count, ts, resolved} }
+let session = loadJSON('ep_frasi_session', null);
+let answered = false, checking = false;
+let currentResult = null;
+
+function loadJSON(k, def) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? def : v; } catch (e) { return def; } }
+function saveJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function saveStats()  { saveJSON('ep_frasi_stats', stats); cloudSync(); }
+function saveErrors() { saveJSON('ep_frasi_errors', errors); cloudSync(); updateErrBadge(); }
+function saveSession(){ saveJSON('ep_frasi_session', session); }
+function cloudSync() { if (window.__frasiSync) window.__frasiSync(); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+const TYPE_NAME = { idiom:'Espressione idiomatica', gram:'Grammatica', speak:'Frase del parlato', text:'Testo lungo' };
+
+// ════════════════════════════════════════════════════════════
+//  GIRO (deck)
+// ════════════════════════════════════════════════════════════
+function fillRules() {
+  const sel = document.getElementById('rule-select');
+  const rules = [...new Set(FRASI_GRAMMAR.map(g => g.rule))];
+  sel.innerHTML = '<option value="all">Tutte le regole</option>' + rules.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('');
+}
+function onTypeChange() {
+  document.getElementById('rule-select').style.display = document.getElementById('type-select').value === 'gram' ? '' : 'none';
+  newRound();
+}
+function itemDone(id) { const s = stats[id]; return s && s.ok > 0; }
+function textDone(t) { return t.lines.every((_, i) => itemDone(t.id + '#' + i)); }
+
+function newRound() {
+  const type = document.getElementById('type-select').value;
+  const rule = document.getElementById('rule-select').value;
+  let pool;
+  if (type === 'text') pool = FRASI_ALL.filter(x => x.t === 'text');
+  else if (type === 'mix') pool = FRASI_ALL.filter(x => x.t !== 'text');
+  else pool = FRASI_ALL.filter(x => x.t === type && (type !== 'gram' || rule === 'all' || x.rule === rule));
+  const isDone = x => x.t === 'text' ? textDone(x) : itemDone(x.id);
+  // Prima quelle mai indovinate, poi le altre (in ordine casuale)
+  const fresh = shuffle(pool.filter(x => !isDone(x)));
+  const old   = shuffle(pool.filter(x => isDone(x)));
+  const size  = type === 'text' ? ROUND_TEXTS : ROUND_SIZE;
+  const deck  = [...fresh, ...old].slice(0, size).map(x => x.id);
+  session = { mode:'normal', type, rule, deck, idx:0, line:0, ok:0, ko:0, results:{} };
+  saveSession();
+  showItem();
+}
+
+function startReview() {
+  const keys = Object.values(errors).filter(e => !e.resolved && BY_ID[e.id]).sort((a, b) => b.ts - a.ts).map(e => e.key).slice(0, ROUND_SIZE);
+  if (!keys.length) { alert('Non ci sono errori da ripassare. 🎉'); return; }
+  session = { mode:'review', type:'review', deck:keys, idx:0, line:0, ok:0, ko:0, results:{} };
+  saveSession();
+  showSection('ex', document.querySelectorAll('.tab-btn')[0]);
+  showItem();
+}
+
+// Restituisce la "domanda" corrente: per i testi è la riga, per il ripasso può essere una riga di un testo
+function currentQ() {
+  if (!session || session.idx >= session.deck.length) return null;
+  let key = session.deck[session.idx], id = key, line = null;
+  if (session.mode === 'review') {
+    const parts = key.split('#'); id = parts[0]; line = parts.length > 1 ? parseInt(parts[1], 10) : null;
+  }
+  const item = BY_ID[id];
+  if (!item) return null;
+  if (item.t === 'text') {
+    if (line == null) line = session.line;
+    const L = item.lines[line];
+    return { key: id + '#' + line, item, line, it: L.it, en: L.en, t:'text' };
+  }
+  if (item.t === 'gram') return { key:id, item, it:item.it, en:item.a, t:'gram' };
+  return { key:id, item, it:item.it, en:item.en, t:item.t };
+}
+
+// ════════════════════════════════════════════════════════════
+//  VISUALIZZAZIONE
+// ════════════════════════════════════════════════════════════
+const ICON_PLAY = '<svg viewBox="0 0 16 16"><polygon points="3,2 13,8 3,14"/></svg>';
+const ICON_MIC  = '<svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 003-3V5a3 3 0 10-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.92V21h2v-3.08A7 7 0 0019 11h-2z"/></svg>';
+
+function showItem() {
+  answered = false; checking = false; currentResult = null;
+  updateRoundBar();
+  updateTotals();
+  const card = document.getElementById('card');
+  const q = currentQ();
+  if (!q) { showFinished(); return; }
+  const it = q.item;
+  let label = `<span class="tag tag-${q.t}">${TYPE_NAME[q.t]}</span>`;
+  if (session.mode === 'review') label = '<span class="tag" style="background:var(--red-bg);color:var(--red);border:1px solid var(--red-border)">Ripasso errori</span>' + label;
+  let body = '';
+  if (q.t === 'gram') {
+    label += `<span>${esc(it.rule)}</span>`;
+    body = `<div class="q-main" id="q-main">${gramSentence(it, null)}</div>
+            <div class="q-sub">(${esc(it.hint)}) · <em>${esc(it.it)}</em></div>`;
+  } else if (q.t === 'text') {
+    label += `<span>${esc(it.title)}</span>`;
+    body = `<div class="text-ctx">${esc(it.ctx)}</div><div class="text-lines">${textLinesHtml(it, q.line)}</div>`;
+  } else {
+    if (it.cat) label += `<span>${esc(it.cat)}</span>`;
+    body = `<div class="q-main">${esc(q.it)}</div><div class="q-sub">Traduci in inglese</div>`;
+  }
+  const single = q.t === 'gram';
+  card.innerHTML = `
+    <div class="card-label">${label}</div>
+    ${body}
+    <div class="input-row">
+      ${single
+        ? `<input class="answer" id="ans" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Parola mancante...">`
+        : `<textarea class="answer" id="ans" rows="2" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="Scrivi in inglese..."></textarea>`}
+      <button class="round-btn mic-btn" type="button" tabindex="-1" onclick="startVoice(this)" title="Rispondi a voce">${ICON_MIC}</button>
+    </div>
+    <div class="answer-row">
+      <div class="feedback" id="feedback"></div>
+      <button class="btn" id="skip-btn" onclick="skipItem()">Salta</button>
+      <button class="btn primary" id="check-btn" onclick="checkAnswer()">Controlla</button>
+      <button class="btn primary" id="next-btn" onclick="nextItem()" style="display:none">Avanti →</button>
+    </div>
+    <div id="reveal"></div>`;
+  const ans = document.getElementById('ans');
+  ans.addEventListener('keydown', onAnswerKey);
+  setTimeout(() => ans.focus(), 80);
+}
+
+function gramSentence(g, fill, cls) {
+  const parts = g.s.split('___');
+  const gapTxt = fill == null ? '&nbsp;' : esc(fill);
+  return esc(parts[0]) + `<span class="gap ${cls || ''}">${gapTxt}</span>` + esc(parts.slice(1).join('___'));
+}
+function textLinesHtml(t, cur) {
+  return t.lines.map((L, i) => {
+    if (i < cur) {
+      const r = session.results[t.id + '#' + i];
+      const shown = r ? (r.ok ? (r.your || L.en[0]) : L.en[0]) : L.en[0];
+      return `<div class="tl"><div class="tl-it">${esc(L.it)}</div><div class="tl-en ${r && !r.ok ? 'ko' : ''}">${esc(shown)}</div></div>`;
+    }
+    if (i === cur) return `<div class="tl current"><div class="tl-it">${esc(L.it)}</div></div>`;
+    return `<div class="tl todo"><div class="tl-it">${esc(L.it)}</div></div>`;
+  }).join('');
+}
+
+function updateRoundBar() {
+  if (!session) return;
+  const tot = session.mode !== 'review' && session.type === 'text'
+    ? session.deck.reduce((n, id) => n + (BY_ID[id] ? BY_ID[id].lines.length : 0), 0)
+    : session.deck.length;
+  const done = session.ok + session.ko;
+  let pos;
+  if (session.mode !== 'review' && session.type === 'text') {
+    const t = BY_ID[session.deck[session.idx]];
+    pos = t ? `Testo ${session.idx + 1} di ${session.deck.length} · riga ${session.line + 1} di ${t.lines.length}` : `Fine del giro`;
+  } else {
+    pos = session.idx < session.deck.length ? `${session.idx + 1} / ${session.deck.length}` : 'Fine del giro';
+  }
+  document.getElementById('round-pos').textContent = pos;
+  document.getElementById('round-ok').textContent = session.ok;
+  document.getElementById('round-ko').textContent = session.ko;
+  document.getElementById('bar-ok').style.width = (tot ? session.ok / tot * 100 : 0) + '%';
+  document.getElementById('bar-ko').style.width = (tot ? session.ko / tot * 100 : 0) + '%';
+}
+function updateTotals() {
+  const c = { idiom:[0,0], gram:[0,0], speak:[0,0], text:[0,0] };
+  FRASI_ALL.forEach(x => {
+    if (x.t === 'text') { x.lines.forEach((_, i) => { c.text[1]++; if (itemDone(x.id + '#' + i)) c.text[0]++; }); }
+    else { c[x.t][1]++; if (itemDone(x.id)) c[x.t][0]++; }
+  });
+  document.getElementById('totals').textContent =
+    `Già indovinate almeno una volta — idiomi ${c.idiom[0]}/${c.idiom[1]} · grammatica ${c.gram[0]}/${c.gram[1]} · parlato ${c.speak[0]}/${c.speak[1]} · righe dei testi ${c.text[0]}/${c.text[1]}`;
+}
+
+function showFinished() {
+  const tot = session ? session.ok + session.ko : 0;
+  const pct = tot ? Math.round(session.ok / tot * 100) : 0;
+  document.getElementById('card').innerHTML = `
+    <div class="done-box">
+      <h2>Giro finito!</h2>
+      <p>${session ? session.ok : 0} giuste e ${session ? session.ko : 0} sbagliate${tot ? ` (${pct}%)` : ''}.</p>
+      <button class="btn primary" onclick="newRound()">Nuovo giro</button>
+      ${Object.values(errors).some(e => !e.resolved) ? ' <button class="btn" onclick="startReview()">Ripassa gli errori</button>' : ''}
+    </div>`;
+  updateRoundBar();
+}
+
+// ════════════════════════════════════════════════════════════
+//  CORREZIONE
+// ════════════════════════════════════════════════════════════
+// Normalizza per il confronto locale: minuscole, apostrofi, contrazioni, punteggiatura
+function norm(s) {
+  s = (s || '').toLowerCase().replace(/[’‘`´]/g, "'").replace(/[“”]/g, '"');
+  s = s.replace(/\bcan't\b/g, 'cannot').replace(/\bwon't\b/g, 'will not').replace(/\bshan't\b/g, 'shall not')
+       .replace(/n't\b/g, ' not').replace(/'m\b/g, ' am').replace(/'re\b/g, ' are').replace(/'ve\b/g, ' have')
+       .replace(/'ll\b/g, ' will').replace(/'d\b/g, ' would').replace(/\b(it|that|there|he|she|what|where|who|here|this)'s\b/g, '$1 is')
+       .replace(/\bcannot\b/g, 'can not');
+  s = s.replace(/\bok\b|\bokay\b/g, 'ok').replace(/\bmr\.|\bmrs\./g, m => m.replace('.', ''));
+  s = s.replace(/[.,!?;:"()\-–—]/g, ' ').replace(/\s+/g, ' ').trim();
+  // britannico/americano più comuni
+  s = s.replace(/\bpractice\b/g, 'practise').replace(/\bcenter\b/g, 'centre').replace(/\bcolor\b/g, 'colour').replace(/\bfavor\b/g, 'favour').replace(/\bapologize\b/g, 'apologise').replace(/\bcanceled\b/g, 'cancelled').replace(/\bmeters\b|\bmillimeters\b|\bcentimeter\b/g, m => m.replace('er', 're'));
+  return s;
+}
+function localMatch(q, user) {
+  const u = norm(user);
+  if (!u) return false;
+  return q.en.some(e => norm(e) === u);
+}
+
+async function checkAnswer() {
+  if (answered || checking) return;
+  const q = currentQ(); if (!q) return;
+  const ans = document.getElementById('ans');
+  const user = ans.value.trim();
+  if (!user) { ans.focus(); return; }
+  if (localMatch(q, user)) { finish(q, user, { verdict:'correct', source:'local' }); return; }
+
+  if (aiEnabled()) {
+    checking = true;
+    setButtons('checking');
+    fb('wait', '<span class="spinner"></span>Claude sta correggendo...');
+    try {
+      const r = await askClaude(q, user);
+      checking = false;
+      finish(q, user, { ...r, source:'ai' });
+    } catch (e) {
+      checking = false;
+      console.error('[Claude]', e);
+      selfAssess(q, user, 'Claude non ha risposto (' + (e.message || e) + '). Confronta tu:');
+    }
+  } else {
+    selfAssess(q, user, 'Non coincide con le mie versioni. Confronta e decidi tu:');
+  }
+}
+
+// Senza Claude: mostra la versione di riferimento con le differenze e fa decidere a Giorgio
+function selfAssess(q, user, msg) {
+  setButtons('self');
+  fb('wait', msg);
+  const refWords = new Set(norm(q.en[0]).split(' '));
+  const diff = esc(user).split(/(\s+)/).map(w => {
+    const n = norm(w.replace(/&#39;/g, "'"));
+    return n && !n.split(' ').every(x => refWords.has(x)) ? `<span class="diff-x">${w}</span>` : w;
+  }).join('');
+  document.getElementById('reveal').innerHTML = `
+    <div class="reveal neutral">
+      <span class="lbl">La tua risposta</span><div>${diff}</div>
+      <span class="lbl">La mia versione</span><div class="row-audio"><span class="en">${esc(fullEnglish(q))}</span>${audioBtn()}</div>
+      ${altHtml(q)}
+      <div class="self-btns">
+        <button class="btn primary small" onclick="selfVerdict(true)">✓ Era giusta</button>
+        <button class="btn small" onclick="selfVerdict(false)">✗ Era sbagliata</button>
+      </div>
+    </div>`;
+}
+function selfVerdict(ok) {
+  const q = currentQ(); const user = document.getElementById('ans').value.trim();
+  finish(q, user, { verdict: ok ? 'correct' : 'wrong', source:'self' });
+}
+
+function fullEnglish(q) {
+  if (q.t === 'gram') return q.item.s.replace('___', q.en[0]);
+  return q.en[0];
+}
+function altHtml(q) {
+  if (q.t === 'gram' || q.en.length < 2) return '';
+  return `<span class="lbl">Altre versioni giuste</span><div class="alt">${q.en.slice(1).map(esc).join('<br>')}</div>`;
+}
+function audioBtn() { return `<button class="round-btn" type="button" onclick="speakText(window.__speakNow, this)" title="Ascolta">${ICON_PLAY}</button>`; }
+
+function finish(q, user, r) {
+  answered = true;
+  const ok = r.verdict === 'correct' || r.verdict === 'minor';
+  currentResult = { q, user, r, ok };
+  window.__speakNow = fullEnglish(q);
+  const ans = document.getElementById('ans');
+  ans.readOnly = true;
+  ans.classList.add(r.verdict === 'minor' ? 'minor' : ok ? 'correct' : 'wrong');
+  if (q.t === 'gram') document.getElementById('q-main').innerHTML = gramSentence(q.item, ok ? user : q.en[0], ok ? 'ok' : 'ko');
+
+  // Statistiche
+  const s = stats[q.key] || { ok:0, ko:0, t:0 };
+  if (ok) s.ok++; else s.ko++;
+  s.t = Date.now(); stats[q.key] = s; saveStats();
+  if (ok) session.ok++; else session.ko++;
+  session.results[q.key] = { ok, your:user };
+
+  // Errori
+  if (!ok) addError(q, user, r);
+  else if (errors[q.key] && !errors[q.key].resolved) {
+    errors[q.key].resolved = true; errors[q.key].ts = Date.now(); saveErrors();
+  }
+  saveSession();
+
+  // Messaggio
+  const msgs = { correct:'Giusta! ✓', minor:'Quasi perfetta ✓', wrong:'Sbagliata ✗' };
+  fb(r.verdict === 'minor' ? 'minor' : ok ? 'correct' : 'wrong', msgs[r.verdict] || (ok ? 'Giusta! ✓' : 'Sbagliata ✗'));
+  const cls = r.verdict === 'minor' ? 'mi' : ok ? 'ok' : 'ko';
+  let html = '';
+  if (r.source === 'ai' && r.corrected && norm(r.corrected) !== norm(user)) html += `<span class="lbl">Versione corretta</span><div class="en">${esc(r.corrected)}</div>`;
+  if (r.explanation) html += `<span class="lbl">${ok ? 'Nota' : 'Perché'}</span><div class="why">${esc(r.explanation)}</div>`;
+  if (q.t === 'gram' && q.item.why && (!ok || !r.explanation)) html += `<span class="lbl">Regola</span><div class="why">${esc(q.item.why)}</div>`;
+  if (q.t === 'idiom' && q.item.note) html += `<span class="lbl">Uso</span><div class="why">${esc(q.item.note)}</div>`;
+  html += `<span class="lbl">${ok ? 'La mia versione' : 'Risposta giusta'}</span><div class="row-audio"><span class="en">${esc(fullEnglish(q))}</span>${audioBtn()}</div>`;
+  html += altHtml(q);
+  if (!ok && r.source === 'ai') html += `<div class="self-btns"><button class="btn small" onclick="overrideCorrect()">Non sono d'accordo: segna come giusta</button></div>`;
+  document.getElementById('reveal').innerHTML = `<div class="reveal ${cls}">${html}</div>`;
+  setButtons('done');
+  updateRoundBar();
+  if (q.t === 'text') document.querySelector('.text-lines').innerHTML = textLinesHtml(q.item, q.line);
+  // Il testo: mostra la riga corrente come fatta
+  if (q.t === 'text') {
+    const cur = document.querySelector('.tl.current');
+    if (cur) cur.insertAdjacentHTML('beforeend', `<div class="tl-en ${ok ? '' : 'ko'}">${esc(ok ? user : q.en[0])}</div>`);
+  }
+  document.getElementById('next-btn').focus();
+}
+
+function overrideCorrect() {
+  const { q, user } = currentResult;
+  const s = stats[q.key]; if (s) { s.ko = Math.max(0, s.ko - 1); s.ok++; s.t = Date.now(); saveStats(); }
+  session.ko = Math.max(0, session.ko - 1); session.ok++;
+  session.results[q.key] = { ok:true, your:user };
+  if (errors[q.key]) { errors[q.key].resolved = true; errors[q.key].ts = Date.now(); saveErrors(); }
+  saveSession();
+  currentResult.ok = true;
+  const ans = document.getElementById('ans'); ans.classList.remove('wrong'); ans.classList.add('correct');
+  fb('correct', 'Segnata come giusta ✓');
+  const b = document.querySelector('#reveal .self-btns'); if (b) b.remove();
+  updateRoundBar();
+}
+
+function addError(q, user, r) {
+  const e = errors[q.key] || { key:q.key, id:q.item.id, line:q.t === 'text' ? q.line : null, count:0 };
+  e.t = q.t; e.it = q.t === 'gram' ? q.item.s + ' (' + q.item.hint + ')' : q.it;
+  e.ref = fullEnglish(q); e.your = user;
+  e.fix = r.corrected || ''; e.why = r.explanation || (q.t === 'gram' ? q.item.why : '');
+  e.count = (e.count || 0) + 1; e.ts = Date.now(); e.resolved = false;
+  errors[q.key] = e; saveErrors();
+}
+
+function skipItem() {
+  if (answered || checking) return;
+  const q = currentQ(); if (!q) return;
+  answered = true;
+  window.__speakNow = fullEnglish(q);
+  document.getElementById('ans').readOnly = true;
+  fb('wait', 'Saltata');
+  if (q.t === 'gram') document.getElementById('q-main').innerHTML = gramSentence(q.item, q.en[0], 'ok');
+  document.getElementById('reveal').innerHTML = `<div class="reveal neutral"><span class="lbl">Risposta</span><div class="row-audio"><span class="en">${esc(fullEnglish(q))}</span>${audioBtn()}</div>${altHtml(q)}</div>`;
+  session.results[q.key] = { ok:false, skipped:true };
+  setButtons('done');
+  document.getElementById('next-btn').focus();
+}
+
+function nextItem() {
+  if (!session) return;
+  const q = currentQ();
+  if (q && q.t === 'text' && session.mode !== 'review' && q.line < q.item.lines.length - 1) {
+    session.line++;
+  } else {
+    session.idx++; session.line = 0;
+  }
+  saveSession();
+  showItem();
+}
+
+function setButtons(state) {
+  const sk = document.getElementById('skip-btn'), ck = document.getElementById('check-btn'), nx = document.getElementById('next-btn');
+  if (!ck) return;
+  sk.style.display = state === 'done' ? 'none' : '';
+  ck.style.display = state === 'done' || state === 'self' ? 'none' : '';
+  nx.style.display = state === 'done' ? '' : 'none';
+  ck.disabled = sk.disabled = state === 'checking';
+  if (state === 'self') sk.style.display = 'none';
+}
+function fb(cls, html) { const el = document.getElementById('feedback'); el.className = 'feedback ' + cls; el.innerHTML = html; }
+
+function onAnswerKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    if (!answered) checkAnswer(); else nextItem();
+  }
+}
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !answered || e.defaultPrevented) return;
+  if (!document.getElementById('sec-ex').classList.contains('active')) return;
+  const t = e.target;
+  if (t && (t.tagName === 'BUTTON' || t.tagName === 'SELECT' || (t.tagName === 'INPUT' && t.id !== 'ans'))) return;
+  e.preventDefault(); nextItem();
+});
+
+// ════════════════════════════════════════════════════════════
+//  CLAUDE
+// ════════════════════════════════════════════════════════════
+function getKey() { return localStorage.getItem('ep_claude_key') || ''; }
+function aiEnabled() { return !!getKey() && localStorage.getItem('ep_frasi_ai') !== '0'; }
+
+async function callClaude(system, user, maxTokens) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method:'POST',
+    headers:{
+      'content-type':'application/json',
+      'x-api-key': getKey(),
+      'anthropic-version':'2023-06-01',
+      'anthropic-dangerous-direct-browser-access':'true'
+    },
+    body: JSON.stringify({ model: MODEL, max_tokens: maxTokens || 400, system, messages:[{ role:'user', content:user }] })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const m = (data && data.error && data.error.message) || ('HTTP ' + res.status);
+    throw new Error(res.status === 401 ? 'chiave non valida' : res.status === 400 && /credit/i.test(m) ? 'credito esaurito' : m);
+  }
+  return (data.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+}
+
+const JUDGE_SYSTEM = `You are a kind but precise English teacher. Your student is an Italian adult at B1-B2 level practising English.
+You receive an exercise, the reference answer(s) and the student's answer. Decide whether the student's answer is correct.
+Rules:
+- Accept any answer that is grammatically correct, natural English and keeps the meaning of the Italian, even if worded differently from the reference.
+- Ignore capital letters, final punctuation, missing apostrophes in contractions only if obvious typos, and British vs American spelling.
+- "minor": the answer is understandable and essentially right, but has a small slip (one typo, a missing or wrong article, a small word order slip) that does not change the meaning.
+- "wrong": grammar error, wrong tense, wrong word, unnatural phrasing, or a different meaning.
+- For gap-fill exercises judge only the word(s) the student wrote for the gap, within the full sentence.
+Reply ONLY with a JSON object, no other text:
+{"verdict":"correct"|"minor"|"wrong","corrected":"the student's answer corrected with as few changes as possible (same as the answer if already correct)","explanation":"max 2 short sentences IN ITALIAN: if wrong or minor, explain the main mistake simply; if correct, empty string or a brief useful tip"}`;
+
+async function askClaude(q, user) {
+  let prompt;
+  if (q.t === 'gram') {
+    prompt = `Exercise: fill the gap (grammar topic: ${q.item.rule}).
+Sentence: ${q.item.s}
+Hint given: ${q.item.hint}
+Italian meaning: ${q.item.it}
+Accepted answers for the gap: ${q.en.join(' | ')}
+Student wrote for the gap: ${user}`;
+  } else {
+    const kind = q.t === 'idiom' ? 'Translate this Italian idiomatic expression into the equivalent English expression' :
+                 q.t === 'text'  ? `Translate this line of a dialogue/story ("${q.item.title}": ${q.item.ctx}) into English` :
+                 'Translate this everyday spoken Italian sentence into natural spoken English';
+    prompt = `Exercise: ${kind}.
+Italian: ${q.it}
+Reference answers: ${q.en.join(' | ')}
+Student's answer: ${user}`;
+  }
+  const txt = await callClaude(JUDGE_SYSTEM, prompt, 400);
+  const m = txt.match(/\{[\s\S]*\}/);
+  if (!m) throw new Error('risposta non leggibile');
+  const j = JSON.parse(m[0]);
+  const v = String(j.verdict || '').toLowerCase();
+  return { verdict: ['correct','minor','wrong'].includes(v) ? v : 'wrong', corrected: j.corrected || '', explanation: j.explanation || '' };
+}
+
+function updateAIBadge() {
+  const b = document.getElementById('ai-badge');
+  const on = aiEnabled();
+  b.textContent = on ? 'Claude: acceso' : getKey() ? 'Claude: spento' : 'Claude: nessuna chiave';
+  b.classList.toggle('on', on);
+  document.getElementById('ai-toggle').checked = on;
+  document.getElementById('ai-toggle').disabled = !getKey();
+  document.getElementById('key-input').placeholder = getKey() ? 'Chiave salvata (•••• ' + getKey().slice(-4) + ')' : 'Incolla qui la chiave (inizia con sk-ant-...)';
+}
+async function saveKey() {
+  const v = document.getElementById('key-input').value.trim();
+  const st = document.getElementById('key-status');
+  if (!v && !getKey()) { st.textContent = 'Incolla prima la chiave.'; return; }
+  if (v) { localStorage.setItem('ep_claude_key', v); localStorage.setItem('ep_frasi_ai', '1'); }
+  document.getElementById('key-input').value = '';
+  st.innerHTML = '<span class="spinner"></span>Provo la chiave...'; st.style.color = 'var(--text3)';
+  try {
+    await callClaude('Reply with the single word OK.', 'Test', 5);
+    st.textContent = '✓ Funziona! La correzione con Claude è attiva.'; st.style.color = 'var(--green)';
+  } catch (e) {
+    st.textContent = '✗ ' + (e.message || e); st.style.color = 'var(--red)';
+  }
+  updateAIBadge();
+}
+function removeKey() {
+  if (!confirm('Rimuovere la chiave da questo dispositivo?')) return;
+  localStorage.removeItem('ep_claude_key'); document.getElementById('key-status').textContent = 'Chiave rimossa.';
+  updateAIBadge();
+}
+function toggleAI(on) { localStorage.setItem('ep_frasi_ai', on ? '1' : '0'); updateAIBadge(); }
+
+// ════════════════════════════════════════════════════════════
+//  VOCE (lettura e dettatura)
+// ════════════════════════════════════════════════════════════
+let currentSpeakBtn = null, currentRec = null;
+function speakText(text, btn) {
+  if (!text || !window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  if (currentSpeakBtn) currentSpeakBtn.classList.remove('playing');
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-US'; u.rate = 0.85; u.pitch = 0.9;
+  const voices = window.speechSynthesis.getVoices();
+  const v = voices.find(v => v.lang === 'en-US' && /allison/i.test(v.name))
+    || voices.find(v => v.lang === 'en-US' && /female|samantha|karen|victoria|moira|fiona|serena|zira|susan|amy|emma|joanna|salli|kimberly|kendra/i.test(v.name))
+    || voices.find(v => v.lang === 'en-US') || voices.find(v => v.lang.startsWith('en'));
+  if (v) u.voice = v;
+  if (btn) { btn.classList.add('playing'); currentSpeakBtn = btn; u.onend = u.onerror = () => btn.classList.remove('playing'); }
+  window.speechSynthesis.speak(u);
+}
+function startVoice(btn) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return;
+  if (currentRec) { try { currentRec.abort(); } catch (e) {} currentRec = null; btn.classList.remove('listening'); return; }
+  const r = new SR(); r.lang = 'en-US'; r.interimResults = false; r.maxAlternatives = 1;
+  currentRec = r; btn.classList.add('listening');
+  r.onresult = e => { const el = document.getElementById('ans'); if (el && !el.readOnly) { el.value = e.results[0][0].transcript.trim(); el.focus(); } };
+  r.onend = () => { btn.classList.remove('listening'); if (currentRec === r) currentRec = null; };
+  r.onerror = () => {};
+  try { r.start(); } catch (e) { btn.classList.remove('listening'); }
+}
+
+// ════════════════════════════════════════════════════════════
+//  ERRORI
+// ════════════════════════════════════════════════════════════
+function updateErrBadge() {
+  const n = Object.values(errors).filter(e => !e.resolved).length;
+  document.getElementById('nav-err').textContent = n ? '(' + n + ')' : '';
+}
+function renderErrors() {
+  const f = document.getElementById('err-filter').value;
+  const list = Object.values(errors).filter(e => !e.resolved && (f === 'all' || e.t === f)).sort((a, b) => b.ts - a.ts);
+  document.getElementById('review-btn').disabled = !Object.values(errors).some(e => !e.resolved);
+  const el = document.getElementById('err-list');
+  if (!list.length) { el.innerHTML = '<div class="empty">Nessun errore da ripassare 🎉</div>'; return; }
+  el.innerHTML = list.map(e => `
+    <div class="err-card">
+      <div class="err-top">
+        <div>
+          <span class="tag tag-${e.t}">${TYPE_NAME[e.t] || ''}</span>
+          <div class="err-it" style="margin-top:6px">${esc(e.it)}</div>
+          ${e.your ? `<div class="err-your">${esc(e.your)}</div>` : ''}
+          <div class="err-ref">${esc(e.fix && norm(e.fix) !== norm(e.ref) ? e.fix + '  ·  ' + e.ref : e.ref)}</div>
+          ${e.why ? `<div class="err-why">${esc(e.why)}</div>` : ''}
+        </div>
+        <div style="text-align:right">
+          <div class="err-meta">${e.count}× · ${new Date(e.ts).toLocaleDateString('it-IT')}</div>
+          <button class="link" onclick="resolveError('${esc(e.key)}')" style="margin-top:6px">Rimuovi</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+function resolveError(key) { if (errors[key]) { errors[key].resolved = true; errors[key].ts = Date.now(); saveErrors(); renderErrors(); } }
+function clearErrors() {
+  if (!confirm('Azzerare tutti gli errori delle frasi?')) return;
+  const now = Date.now();
+  Object.values(errors).forEach(e => { e.resolved = true; e.ts = now; });
+  saveErrors(); renderErrors();
+}
+function resetStats() {
+  if (!confirm('Azzerare tutti i progressi delle frasi (su tutti i dispositivi)?')) return;
+  stats = { __resetAt: Date.now() }; saveStats(); updateTotals();
+}
+
+// ════════════════════════════════════════════════════════════
+//  NAVIGAZIONE E AVVIO
+// ════════════════════════════════════════════════════════════
+function showSection(name, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('sec-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (name === 'err') renderErrors();
+  if (name === 'set') updateAIBadge();
+}
+
+// Chiamata dalla sincronizzazione quando arrivano dati dall'altro dispositivo
+window.__frasiApplyRemote = function(remoteStats, remoteErrors) {
+  let changed = false;
+  if (remoteStats) {
+    const merged = mergeStats(stats, remoteStats);
+    if (window.__stableStr(merged) !== window.__stableStr(stats)) { stats = merged; saveJSON('ep_frasi_stats', stats); changed = true; }
+  }
+  if (remoteErrors) {
+    const merged = mergeErrors(errors, remoteErrors);
+    if (window.__stableStr(merged) !== window.__stableStr(errors)) { errors = merged; saveJSON('ep_frasi_errors', errors); changed = true; }
+  }
+  if (changed) {
+    updateErrBadge(); if (!answered) updateTotals();
+    if (document.getElementById('sec-err').classList.contains('active')) renderErrors();
+  }
+  return changed;
+};
+// Fusione sicura: per ogni frase si tiene il massimo dei contatori; un azzeramento
+// esplicito (__resetAt) cancella i progressi più vecchi del momento dell'azzeramento.
+function mergeStats(a, b) {
+  const resetAt = Math.max(a.__resetAt || 0, b.__resetAt || 0);
+  const out = resetAt ? { __resetAt: resetAt } : {};
+  [a, b].forEach(src => Object.keys(src).forEach(k => {
+    if (k === '__resetAt') return;
+    const v = src[k]; if (!v || (v.t || 0) <= resetAt) return;
+    const o = out[k] || { ok:0, ko:0, t:0 };
+    out[k] = { ok: Math.max(o.ok, v.ok || 0), ko: Math.max(o.ko, v.ko || 0), t: Math.max(o.t, v.t || 0) };
+  }));
+  return out;
+}
+// Errori: per ogni frase vince la versione modificata più di recente (anche "risolto")
+function mergeErrors(a, b) {
+  const out = { ...a };
+  Object.keys(b).forEach(k => { if (!out[k] || (b[k].ts || 0) > (out[k].ts || 0)) out[k] = b[k]; });
+  return out;
+}
+window.__frasiLocalState = () => ({ stats, errors });
+// Confronto indipendente dall'ordine delle chiavi (Firestore può restituirle in ordine diverso)
+window.__stableStr = function stable(v) {
+  if (v === null || typeof v !== 'object') return JSON.stringify(v);
+  if (Array.isArray(v)) return '[' + v.map(stable).join(',') + ']';
+  return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
+};
+
+console.log('[Version] English Practice · Frasi v1.16 · 29 novembre 2026');
+if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) document.body.classList.add('no-speech');
+if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
+fillRules();
+updateErrBadge();
+updateAIBadge();
+if (session && session.deck && session.deck.length && session.idx < session.deck.length) {
+  if (session.type && session.mode !== 'review') {
+    const ts = document.getElementById('type-select'); ts.value = session.type;
+    if (session.type === 'gram') { document.getElementById('rule-select').style.display = ''; document.getElementById('rule-select').value = session.rule || 'all'; }
+  }
+  showItem();
+} else {
+  newRound();
+}
+</script>
+
+<!-- SINCRONIZZAZIONE (Firebase) — documento separato dal quiz parole: sync/giorgio_frasi
+     Si sincronizzano progressi ed errori. La chiave di Claude NON viene mai inviata. -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { initializeFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDOhuS5X8xfcK1w_cxqykSDvTyhium6uCo",
+  authDomain: "english-practice-87950.firebaseapp.com",
+  projectId: "english-practice-87950",
+  storageBucket: "english-practice-87950.firebasestorage.app",
+  messagingSenderId: "813156932273",
+  appId: "1:813156932273:web:e7d80f72647b739a45a090"
+};
+const dot = document.getElementById('sync-dot'), lbl = document.getElementById('sync-label'), box = document.getElementById('sync-status');
+function ui(state, err) {
+  const c = { connecting:'#d0ccc4', synced:'#22c55e', offline:'#c0392b', saving:'#d4700a' };
+  const l = { connecting:'sync...', synced:'sincronizzato', offline:'offline', saving:'salvataggio...' };
+  dot.style.background = c[state]; lbl.textContent = l[state];
+  box.title = state === 'offline' && err ? 'Sincronizzazione — errore: ' + err : 'Sincronizzazione tra dispositivi';
+}
+
+let docRef = null, ready = false, timer = null, inFlight = false, again = false;
+setTimeout(() => { ready = true; }, 6000); // rete di sicurezza
+
+async function pushNow() {
+  if (!docRef || !ready) return;
+  const st = window.__frasiLocalState();
+  try {
+    ui('saving');
+    await setDoc(docRef, { stats: st.stats, errors: st.errors, updatedAt: Date.now() });
+    ui('synced');
+  } catch (e) { console.error('[Sync] Errore invio:', e); ui('offline', e.message || String(e)); }
+}
+function trigger() {
+  if (inFlight) { again = true; return; }
+  inFlight = true;
+  pushNow().finally(() => { inFlight = false; if (again) { again = false; trigger(); } });
+}
+window.__frasiSync = function() { if (!docRef) return; clearTimeout(timer); timer = setTimeout(trigger, 1000); };
+
+function onRemote(data, exists) {
+  if (exists && data) {
+    window.__frasiApplyRemote(data.stats || {}, data.errors || {});
+    // Se lo stato locale ha qualcosa in più rispetto al cloud, lo rimandiamo (unione)
+    const st = window.__frasiLocalState();
+    const S = window.__stableStr;
+    const needPush = S(st.stats) !== S(data.stats || {}) || S(st.errors) !== S(data.errors || {});
+    ready = true;
+    if (needPush) window.__frasiSync();
+  } else {
+    ready = true;
+    window.__frasiSync();
+  }
+  ui('synced');
+}
+async function refresh() {
+  if (!docRef) return;
+  try { const s = await getDoc(docRef); onRemote(s.data(), s.exists()); } catch (e) { console.error('[Sync] Errore lettura:', e); }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+window.addEventListener('pageshow', refresh);
+
+try {
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = initializeFirestore(app, { experimentalForceLongPolling: true, useFetchStreams: false });
+  ui('connecting');
+  onAuthStateChanged(auth, user => {
+    if (!user) return;
+    docRef = doc(db, 'sync', 'giorgio_frasi');
+    onSnapshot(docRef, s => onRemote(s.data(), s.exists()), err => { console.error('[Sync] Errore ascolto:', err); ui('offline', err.message || String(err)); });
+    refresh();
+  });
+  signInAnonymously(auth).catch(e => { console.error('[Sync] Errore accesso:', e); ui('offline', e.message || String(e)); });
+} catch (e) { console.error('[Sync] Errore inizializzazione:', e); ui('offline', e.message || String(e)); }
+</script>
+</body>
+</html>

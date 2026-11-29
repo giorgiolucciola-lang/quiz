@@ -49,7 +49,7 @@
     font-family: 'Lora', serif;
     font-size: 18px; color: var(--accent); font-weight: 500;
   }
-  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
   .tab-btn {
     padding: 6px 15px; border-radius: 20px;
     border: 1px solid transparent;
@@ -372,6 +372,7 @@
     <button class="tab-btn" onclick="showSection('vocab', this)">Vocabolario</button>
     <button class="tab-btn" onclick="showSection('errors', this)">I miei errori <span id="nav-err-count"></span></button>
     <button class="tab-btn" onclick="showSection('stats', this)">Statistiche</button>
+    <a class="tab-btn" href="frasi.html" style="text-decoration:none;background:#f3eefb;color:#6b4a9a;border-color:#d6c8ee;">Frasi ✨</a>
   </div>
   <div id="word-count" style="font-size:12px;color:var(--text3);font-family:monospace;">caricamento...</div>
   <div id="sync-status" style="font-size:11px;color:var(--text3);display:flex;align-items:center;gap:5px;" title="Sincronizzazione tra dispositivi">
@@ -525,7 +526,7 @@
 </div>
 
 <div class="app-footer">
-  English Practice · v1.15 · 26 ottobre 2026 · Vocabolario integrato (circa 1.800 parole e verbi) con menu Fonte e Livello
+  English Practice · v1.16 · 29 novembre 2026 · Nuova sezione Frasi: idiomi, grammatica, parlato, testi lunghi con correzione di Claude
   <div><button class="info-toggle-btn" onclick="toggleInfoPanel()" id="info-toggle-btn">ⓘ Info tecniche / dove sono i dati</button></div>
   <div class="info-panel" id="info-panel">
     <h3>App</h3>
@@ -543,6 +544,11 @@
     <h3>Vocabolario integrato (dalla v1.15)</h3>
     Elenchi <code>BANCA_PAROLE</code> e <code>BANCA_VERBI</code> dentro <code>index.html</code>: parole e verbi irregolari comuni divisi in 3 livelli (base, intermedio, avanzato).<br>
     Se una parola è anche nel Google Sheet vale quella del foglio. Con il vocabolario attivo ogni giro ha al massimo 50 domande, prima quelle mai indovinate.
+
+    <h3>Sezione Frasi (dalla v1.16)</h3>
+    Pagina <code>frasi.html</code>, contenuti in <code>frasi-data.js</code> (60 espressioni idiomatiche, 100 frasi di grammatica, 80 frasi del parlato, 15 testi lunghi).<br>
+    Correzione con Claude (modello <code>claude-haiku-5-5</code>): la chiave API si inserisce in Frasi → Impostazioni e resta solo sul dispositivo (<code>ep_claude_key</code>).<br>
+    Progressi ed errori delle frasi: <code>ep_frasi_stats</code>, <code>ep_frasi_errors</code>, sincronizzati nel documento Firebase <code>sync/giorgio_frasi</code>.
 
     <h3>Sincronizzazione Mac ↔ iPhone</h3>
     Firebase Firestore, progetto: <code>english-practice-87950</code><br>
@@ -1543,7 +1549,7 @@ function toggleInfoPanel() {
 }
 
 // Init
-console.log('[Version] English Practice v1.15 · 26 ottobre 2026 · Vocabolario integrato con menu Fonte e Livello');
+console.log('[Version] English Practice v1.16 · 29 novembre 2026 · Nuova sezione Frasi');
 window.speechSynthesis.onvoiceschanged = () => {};
 if (!isSpeechSupported()) document.body.classList.add('no-speech');
 updateNavScore();
