@@ -80,6 +80,7 @@
   .tl .tl-en { color:var(--green); font-size:14px; }
   .tl .tl-en.ko { color:var(--red); }
   .tl.current .tl-it { font-family:'Lora',serif; font-size:22px; color:var(--text); }
+  .tl.current { background:var(--accent-light); margin-left:-14px; padding:6px 10px 6px 11px; border-left:3px solid var(--accent); border-radius:0 6px 6px 0; }
   .tl.todo .tl-it { color:#8a857e; }
 
   .input-row { display:flex; gap:8px; align-items:flex-start; }
@@ -175,6 +176,8 @@
   body.fm .fm-head .fm-pos { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   body.fm .fm-head .fm-x { border:1px solid var(--border2); background:var(--surface2); border-radius:20px; padding:3px 10px; font-size:12px; color:var(--text2); font-family:inherit; }
   body.fm .card-label, body.fm .text-ctx, body.fm #reveal { display:none; }
+  body.fm nav, body.fm .app-footer, body.fm .controls, body.fm .round-bar, body.fm .track, body.fm .totals { visibility:hidden; }
+  body.fm .tl.current .tl-it { font-size:20px; }
   body.fm .text-lines { flex:1 1 auto; max-height:none !important; overflow:hidden; touch-action:none; margin-bottom:8px; scroll-behavior:smooth; }
   body.fm .input-row, body.fm .answer-row { flex:0 0 auto; }
   body.fm .answer { min-height:44px; font-size:16px; padding:10px 12px; }
@@ -280,7 +283,7 @@
   </div>
 </div>
 
-<div class="app-footer">English Practice · Frasi · v1.20 · 14 dicembre 2026 · Testi lunghi sull'iPhone a schermo intero: scorrimento automatico, correzione nella riga, avanti automatico</div>
+<div class="app-footer">English Practice · Frasi · v1.21 · 14 dicembre 2026 · Testi lunghi: frase da tradurre evidenziata, si vede la successiva, avviso se traduci più frasi insieme</div>
 
 <script src="frasi-data.js"></script>
 <script>
@@ -404,13 +407,14 @@ function showItem() {
     body = `<div class="q-main">${esc(q.it)}</div><div class="q-sub">Traduci in inglese</div>`;
   }
   const single = q.t === 'gram';
+  const ph = q.t === 'text' ? 'Traduci solo la frase evidenziata…' : 'Scrivi in inglese...';
   card.innerHTML = `
     <div class="card-label">${label}</div>
     ${body}
     <div class="input-row">
       ${single
         ? `<input class="answer" id="ans" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Parola mancante...">`
-        : `<textarea class="answer" id="ans" rows="2" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="send" placeholder="Scrivi in inglese..."></textarea>`}
+        : `<textarea class="answer" id="ans" rows="2" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="send" placeholder="${ph}"></textarea>`}
       <button class="round-btn mic-btn" type="button" tabindex="-1" onclick="startVoice(this)" title="Rispondi a voce">${ICON_MIC}</button>
     </div>
     <div class="answer-row">
@@ -472,7 +476,9 @@ window.addEventListener('resize', () => {
 function scrollLinesToCurrent() {
   const box = document.querySelector('.text-lines'); if (!box) return;
   const cur = box.querySelector('.tl.current'); if (!cur) return;
-  box.scrollTop = Math.max(0, cur.offsetTop + cur.offsetHeight - box.clientHeight + 4);
+  const next = cur.nextElementSibling;
+  const peek = next ? Math.min(next.offsetHeight, 46) : 0;
+  box.scrollTop = Math.max(0, cur.offsetTop + cur.offsetHeight + peek - box.clientHeight + 4);
 }
 function fitTextLines() {
   const box = document.querySelector('.text-lines'); if (!box) return;
@@ -587,6 +593,13 @@ async function checkAnswer() {
   const user = ans.value.trim();
   if (!user) { ans.focus(); return; }
   if (localMatch(q, user)) { finish(q, user, { verdict:'correct', source:'local' }); return; }
+  if (q.t === 'text') {
+    const wc = x => x.trim().split(/\s+/).length;
+    if (wc(user) > wc(q.en[0]) * 1.7 + 3) {
+      fb('understood', 'Hai scritto più della frase evidenziata: traduci solo quella. Le altre arrivano una alla volta.');
+      return;
+    }
+  }
 
   if (aiEnabled()) {
     checking = true;
@@ -616,7 +629,7 @@ function selfAssess(q, user, msg) {
     if (cur) cur.insertAdjacentHTML('beforeend', `<div class="tl-your">${esc(user)}</div><div class="tl-fix">✓ ${esc(fullEnglish(q))}</div>`);
     scrollLinesToCurrent();
     if (document.body.classList.contains('fm')) {
-      fb('wait', `Confronta tu: <button class="btn small" onclick="selfVerdict('correct')">✓</button><button class="btn small" onclick="selfVerdict('understood')">≈</button><button class="btn small" onclick="selfVerdict('wrong')">✗</button>`);
+      fb('wait', `${aiEnabled() ? 'Claude non ha risposto' : 'Claude spento'} · confronta tu: <button class="btn small" onclick="selfVerdict('correct')">✓</button><button class="btn small" onclick="selfVerdict('understood')">≈</button><button class="btn small" onclick="selfVerdict('wrong')">✗</button>`);
       return;
     }
   }
@@ -792,7 +805,7 @@ function nextLineInPlace() {
   const q = currentQ();
   document.querySelector('.text-lines').innerHTML = textLinesHtml(q.item, q.line);
   const a = document.getElementById('ans');
-  a.readOnly = false; a.value = ''; a.className = 'answer'; a.placeholder = 'Scrivi in inglese...';
+  a.readOnly = false; a.value = ''; a.className = 'answer'; a.placeholder = 'Traduci solo la frase evidenziata…';
   fb('', ''); document.getElementById('reveal').innerHTML = '';
   setButtons('start');
   updateRoundBar(); updateTotals(); updateFmHead();
@@ -1068,7 +1081,7 @@ window.__stableStr = function stable(v) {
   return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
 };
 
-console.log('[Version] English Practice · Frasi v1.20 · 14 dicembre 2026');
+console.log('[Version] English Practice · Frasi v1.21 · 14 dicembre 2026');
 if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) document.body.classList.add('no-speech');
 if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
 fillRules();
