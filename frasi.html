@@ -86,6 +86,7 @@
   .answer.correct { border-color:#4caf7a; background:#e8f8ef; color:#1a6e3a; }
   .answer.wrong { border-color:#e05555; background:#fdeaea; color:#c0392b; }
   .answer.minor { border-color:#e0a84a; background:var(--amber-bg); color:var(--amber); }
+  .answer.understood { border-color:#e08a3a; background:#fdf1e6; color:#b5520a; }
   .round-btn { width:38px; height:38px; border-radius:50%; border:1px solid var(--border2); background:var(--surface2); cursor:pointer;
                display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:all .15s; }
   .round-btn:hover { border-color:var(--accent); }
@@ -97,11 +98,12 @@
 
   .answer-row { display:flex; gap:10px; margin-top:16px; align-items:center; flex-wrap:wrap; }
   .feedback { flex:1; font-size:16px; font-weight:500; min-height:20px; }
-  .feedback.correct { color:var(--green); } .feedback.wrong { color:var(--red); } .feedback.minor { color:var(--amber); } .feedback.wait { color:var(--text3); }
+  .feedback.correct { color:var(--green); } .feedback.wrong { color:var(--red); } .feedback.minor { color:var(--amber); } .feedback.understood { color:#b5520a; } .feedback.wait { color:var(--text3); }
   .reveal { margin-top:14px; padding:14px 16px; border-radius:8px; font-size:15px; line-height:1.5; }
   .reveal.ok { background:var(--green-bg); border-left:3px solid var(--green-border); }
   .reveal.ko { background:var(--red-bg); border-left:3px solid var(--red-border); }
   .reveal.mi { background:var(--amber-bg); border-left:3px solid var(--amber-border); }
+  .reveal.un { background:#fdf1e6; border-left:3px solid #f0c08a; }
   .reveal.neutral { background:var(--surface2); border-left:3px solid var(--border2); }
   .reveal .lbl { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.08em; color:var(--text3); display:block; margin-top:8px; }
   .reveal .lbl:first-child { margin-top:0; }
@@ -126,6 +128,7 @@
   .err-it { font-size:15px; font-weight:500; }
   .err-your { font-size:14px; color:var(--red); text-decoration:line-through; margin-top:4px; }
   .err-ref { font-size:14px; color:var(--accent); font-weight:500; margin-top:2px; }
+  .tag-und { background:#fdf1e6; color:#b5520a; border:1px solid #f0c08a; }
   .err-why { font-size:13px; color:var(--text2); margin-top:4px; }
   .err-meta { font-size:11px; color:var(--text3); white-space:nowrap; }
   .link { font-size:13px; color:var(--text3); cursor:pointer; text-decoration:underline; background:none; border:none; font-family:inherit; }
@@ -213,7 +216,7 @@
 <div class="section" id="sec-set">
   <div class="set-card">
     <h3>Correzione con Claude</h3>
-    <p>Quando la tua risposta non coincide con una delle mie, l'app la manda a Claude, che la giudica come farebbe un insegnante: accetta le varianti corrette, ti dà la versione corretta e ti spiega l'errore in italiano.</p>
+    <p>Quando la tua risposta non coincide con una delle mie, l'app la manda a Claude, che la giudica come farebbe un insegnante: accetta le varianti corrette, ti dà la versione corretta e ti spiega l'errore in italiano. Le risposte hanno quattro livelli: <strong>giusta</strong>, <strong>quasi perfetta</strong> (piccola svista, conta come giusta), <strong>sbagliata ma comprensibile</strong> (un inglese ti capirebbe, ma finisce negli errori da ripassare) e <strong>sbagliata</strong>.</p>
     <input type="password" id="key-input" class="key-input" placeholder="Incolla qui la chiave (inizia con sk-ant-...)" autocomplete="off" spellcheck="false">
     <div class="set-row">
       <button class="btn primary" onclick="saveKey()">Salva e prova</button>
@@ -241,7 +244,7 @@
   </div>
 </div>
 
-<div class="app-footer">English Practice · Frasi · v1.16 · 29 novembre 2026 · Idiomi, grammatica, parlato, testi lunghi + correzione con Claude</div>
+<div class="app-footer">English Practice · Frasi · v1.17 · 13 dicembre 2026 · Nuovo livello "sbagliata ma comprensibile", pulsanti di autovalutazione neutri, lettura più robusta della risposta di Claude</div>
 
 <script src="frasi-data.js"></script>
 <script>
@@ -501,14 +504,15 @@ function selfAssess(q, user, msg) {
       <span class="lbl">La mia versione</span><div class="row-audio"><span class="en">${esc(fullEnglish(q))}</span>${audioBtn()}</div>
       ${altHtml(q)}
       <div class="self-btns">
-        <button class="btn primary small" onclick="selfVerdict(true)">✓ Era giusta</button>
-        <button class="btn small" onclick="selfVerdict(false)">✗ Era sbagliata</button>
+        <button class="btn small" onclick="selfVerdict('correct')">✓ Era giusta</button>
+        <button class="btn small" onclick="selfVerdict('understood')">≈ Sbagliata ma comprensibile</button>
+        <button class="btn small" onclick="selfVerdict('wrong')">✗ Era sbagliata</button>
       </div>
     </div>`;
 }
-function selfVerdict(ok) {
+function selfVerdict(v) {
   const q = currentQ(); const user = document.getElementById('ans').value.trim();
-  finish(q, user, { verdict: ok ? 'correct' : 'wrong', source:'self' });
+  finish(q, user, { verdict: v, source:'self' });
 }
 
 function fullEnglish(q) {
@@ -528,7 +532,8 @@ function finish(q, user, r) {
   window.__speakNow = fullEnglish(q);
   const ans = document.getElementById('ans');
   ans.readOnly = true;
-  ans.classList.add(r.verdict === 'minor' ? 'minor' : ok ? 'correct' : 'wrong');
+  const und = r.verdict === 'understood';
+  ans.classList.add(r.verdict === 'minor' ? 'minor' : und ? 'understood' : ok ? 'correct' : 'wrong');
   if (q.t === 'gram') document.getElementById('q-main').innerHTML = gramSentence(q.item, ok ? user : q.en[0], ok ? 'ok' : 'ko');
 
   // Statistiche
@@ -546,9 +551,9 @@ function finish(q, user, r) {
   saveSession();
 
   // Messaggio
-  const msgs = { correct:'Giusta! ✓', minor:'Quasi perfetta ✓', wrong:'Sbagliata ✗' };
-  fb(r.verdict === 'minor' ? 'minor' : ok ? 'correct' : 'wrong', msgs[r.verdict] || (ok ? 'Giusta! ✓' : 'Sbagliata ✗'));
-  const cls = r.verdict === 'minor' ? 'mi' : ok ? 'ok' : 'ko';
+  const msgs = { correct:'Giusta! ✓', minor:'Quasi perfetta ✓', understood:'Sbagliata, ma un inglese ti capirebbe ≈', wrong:'Sbagliata ✗' };
+  fb(r.verdict === 'minor' ? 'minor' : und ? 'understood' : ok ? 'correct' : 'wrong', msgs[r.verdict] || (ok ? 'Giusta! ✓' : 'Sbagliata ✗'));
+  const cls = r.verdict === 'minor' ? 'mi' : und ? 'un' : ok ? 'ok' : 'ko';
   let html = '';
   if (r.source === 'ai' && r.corrected && norm(r.corrected) !== norm(user)) html += `<span class="lbl">Versione corretta</span><div class="en">${esc(r.corrected)}</div>`;
   if (r.explanation) html += `<span class="lbl">${ok ? 'Nota' : 'Perché'}</span><div class="why">${esc(r.explanation)}</div>`;
@@ -577,7 +582,7 @@ function overrideCorrect() {
   if (errors[q.key]) { errors[q.key].resolved = true; errors[q.key].ts = Date.now(); saveErrors(); }
   saveSession();
   currentResult.ok = true;
-  const ans = document.getElementById('ans'); ans.classList.remove('wrong'); ans.classList.add('correct');
+  const ans = document.getElementById('ans'); ans.classList.remove('wrong', 'understood'); ans.classList.add('correct');
   fb('correct', 'Segnata come giusta ✓');
   const b = document.querySelector('#reveal .self-btns'); if (b) b.remove();
   updateRoundBar();
@@ -588,6 +593,7 @@ function addError(q, user, r) {
   e.t = q.t; e.it = q.t === 'gram' ? q.item.s + ' (' + q.item.hint + ')' : q.it;
   e.ref = fullEnglish(q); e.your = user;
   e.fix = r.corrected || ''; e.why = r.explanation || (q.t === 'gram' ? q.item.why : '');
+  e.verdict = r.verdict || 'wrong';
   e.count = (e.count || 0) + 1; e.ts = Date.now(); e.resolved = false;
   errors[q.key] = e; saveErrors();
 }
@@ -674,10 +680,12 @@ Rules:
 - Accept any answer that is grammatically correct, natural English and keeps the meaning of the Italian, even if worded differently from the reference.
 - Ignore capital letters, final punctuation, missing apostrophes in contractions only if obvious typos, and British vs American spelling.
 - "minor": the answer is understandable and essentially right, but has a small slip (one typo, a missing or wrong article, a small word order slip) that does not change the meaning.
-- "wrong": grammar error, wrong tense, wrong word, unnatural phrasing, or a different meaning.
+- "understood": NOT correct English (wrong tense, wrong preposition, wrong word, spelling mistakes, broken grammar), BUT a native speaker hearing or reading it in a normal conversation would still clearly understand what the student means. Use this generously for spoken-style answers that get the message across despite errors.
+- "wrong": the meaning is lost, different or seriously unclear, or the answer is missing the point of the exercise (e.g. the wrong idiom, the wrong word in a gap-fill).
 - For gap-fill exercises judge only the word(s) the student wrote for the gap, within the full sentence.
 Reply ONLY with a JSON object, no other text:
-{"verdict":"correct"|"minor"|"wrong","corrected":"the student's answer corrected with as few changes as possible (same as the answer if already correct)","explanation":"max 2 short sentences IN ITALIAN: if wrong or minor, explain the main mistake simply; if correct, empty string or a brief useful tip"}`;
+{"verdict":"correct"|"minor"|"understood"|"wrong","corrected":"the student's answer corrected with as few changes as possible (same as the answer if already correct)","explanation":"max 3 short sentences IN ITALIAN: if not correct, list the main mistakes simply; for understood, also say that the message would be understood in conversation; if correct, empty string or a brief useful tip"}
+Do not use code fences. Inside the JSON strings use single quotes, never double quotes.`;
 
 async function askClaude(q, user) {
   let prompt;
@@ -697,12 +705,30 @@ Italian: ${q.it}
 Reference answers: ${q.en.join(' | ')}
 Student's answer: ${user}`;
   }
-  const txt = await callClaude(JUDGE_SYSTEM, prompt, 400);
-  const m = txt.match(/\{[\s\S]*\}/);
-  if (!m) throw new Error('risposta non leggibile');
-  const j = JSON.parse(m[0]);
+  let j = null, txt = '';
+  for (let attempt = 1; attempt <= 2 && !j; attempt++) {
+    txt = await callClaude(JUDGE_SYSTEM, prompt, 700);
+    j = parseJudge(txt);
+    if (!j) console.warn('[Claude] risposta non leggibile (tentativo ' + attempt + '):', txt);
+  }
+  if (!j) throw new Error('risposta non leggibile');
   const v = String(j.verdict || '').toLowerCase();
-  return { verdict: ['correct','minor','wrong'].includes(v) ? v : 'wrong', corrected: j.corrected || '', explanation: j.explanation || '' };
+  return { verdict: ['correct','minor','understood','wrong'].includes(v) ? v : 'wrong', corrected: j.corrected || '', explanation: j.explanation || '' };
+}
+
+// Estrae il JSON anche se Claude aggiunge testo, ``` o virgolette "curve"
+function parseJudge(txt) {
+  if (!txt) return null;
+  const t = txt.replace(/```(?:json)?/gi, '').replace(/[“”]/g, '"');
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a >= 0 && b > a) {
+    try { return JSON.parse(t.slice(a, b + 1)); } catch (e) {}
+  }
+  // Ultima risorsa: recupera i campi uno per uno
+  const v = (t.match(/"verdict"\s*:\s*"(\w+)"/i) || [])[1];
+  if (!v) return null;
+  const field = k => { const m = t.match(new RegExp('"' + k + '"\\s*:\\s*"([\\s\\S]*?)"\\s*(?:,\\s*"\\w+"\\s*:|\\}|$)')); return m ? m[1] : ''; };
+  return { verdict: v, corrected: field('corrected'), explanation: field('explanation') };
 }
 
 function updateAIBadge() {
@@ -783,7 +809,7 @@ function renderErrors() {
     <div class="err-card">
       <div class="err-top">
         <div>
-          <span class="tag tag-${e.t}">${TYPE_NAME[e.t] || ''}</span>
+          <span class="tag tag-${e.t}">${TYPE_NAME[e.t] || ''}</span>${e.verdict === 'understood' ? ' <span class="tag tag-und">comprensibile</span>' : ''}
           <div class="err-it" style="margin-top:6px">${esc(e.it)}</div>
           ${e.your ? `<div class="err-your">${esc(e.your)}</div>` : ''}
           <div class="err-ref">${esc(e.fix && norm(e.fix) !== norm(e.ref) ? e.fix + '  ·  ' + e.ref : e.ref)}</div>
@@ -864,7 +890,7 @@ window.__stableStr = function stable(v) {
   return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
 };
 
-console.log('[Version] English Practice · Frasi v1.16 · 29 novembre 2026');
+console.log('[Version] English Practice · Frasi v1.17 · 13 dicembre 2026');
 if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) document.body.classList.add('no-speech');
 if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
 fillRules();
