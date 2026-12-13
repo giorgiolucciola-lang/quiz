@@ -157,9 +157,15 @@
   .tl .tl-your { font-size:14px; margin-top:2px; }
   .tl .tl-your.v-correct { color:var(--green); }
   .tl .tl-your.v-minor { color:var(--olive); }
-  .tl .tl-your.v-understood { color:var(--orange); text-decoration:line-through; text-decoration-thickness:1px; }
-  .tl .tl-your.v-wrong { color:var(--red); text-decoration:line-through; text-decoration-thickness:1px; }
-  .tl .tl-fix { font-size:14px; color:var(--green); font-weight:500; margin-top:2px; }
+  .tl .tl-your.v-understood, .tl .tl-your.v-wrong { color:#3d3a35; }
+  .tl .tl-your .mk { font-weight:700; margin-right:4px; }
+  .tl .tl-your.v-understood .mk { color:var(--orange); } .tl .tl-your.v-wrong .mk { color:var(--red); }
+  .tl .tl-fix { font-size:14px; color:#3d3a35; margin-top:2px; }
+  .tl .tl-fix .mk { color:var(--green); font-weight:700; margin-right:4px; }
+  .tl .tl-ref { font-size:13px; color:var(--text2); margin-top:2px; }
+  .dx { color:var(--red); text-decoration:line-through; text-decoration-thickness:1.5px; }
+  .dplus { color:var(--green); font-weight:700; background:var(--green-bg); border-radius:3px; padding:0 2px; }
+  .next-hint { font-size:14px; color:var(--text2); }
   .tl .tl-why { font-size:13px; color:var(--text2); margin-top:3px; line-height:1.4; }
   .tl .tl-en .mk { font-weight:700; margin-right:4px; }
   .tl .tl-en.ko { color:#3d3a35; }
@@ -283,7 +289,7 @@
   </div>
 </div>
 
-<div class="app-footer">English Practice · Frasi · v1.21 · 14 dicembre 2026 · Testi lunghi: frase da tradurre evidenziata, si vede la successiva, avviso se traduci più frasi insieme</div>
+<div class="app-footer">English Practice · Frasi · v1.22 · 14 dicembre 2026 · Correzione parola per parola: evidenziate solo le parole sbagliate e quelle cambiate</div>
 
 <script src="frasi-data.js"></script>
 <script>
@@ -626,10 +632,10 @@ function selfAssess(q, user, msg) {
   fb('wait', msg);
   if (q.t === 'text') {
     const cur = document.querySelector('.tl.current');
-    if (cur) cur.insertAdjacentHTML('beforeend', `<div class="tl-your">${esc(user)}</div><div class="tl-fix">✓ ${esc(fullEnglish(q))}</div>`);
+    if (cur) cur.insertAdjacentHTML('beforeend', lineCorrectionHtml(q, user, null));
     scrollLinesToCurrent();
     if (document.body.classList.contains('fm')) {
-      fb('wait', `${aiEnabled() ? 'Claude non ha risposto' : 'Claude spento'} · confronta tu: <button class="btn small" onclick="selfVerdict('correct')">✓</button><button class="btn small" onclick="selfVerdict('understood')">≈</button><button class="btn small" onclick="selfVerdict('wrong')">✗</button>`);
+      fb('wait', `${aiEnabled() ? 'Claude non ha risposto' : 'Claude spento'} · com'era? <button class="btn small" onclick="selfVerdict('correct')">✓</button><button class="btn small" onclick="selfVerdict('understood')">≈</button><button class="btn small" onclick="selfVerdict('wrong')">✗</button>`);
       return;
     }
   }
@@ -653,6 +659,41 @@ function selfAssess(q, user, msg) {
 function selfVerdict(v) {
   const q = currentQ(); const user = document.getElementById('ans').value.trim();
   finish(q, user, { verdict: v, source:'self' });
+}
+
+// Confronto parola per parola: segna solo ciò che va tolto (nella tua risposta)
+// e solo ciò che va aggiunto o cambiato (nella versione corretta)
+function wordDiff(a, b) {
+  const A = a.trim().split(/\s+/), B = b.trim().split(/\s+/);
+  const k = w => norm(w);
+  const n = A.length, m = B.length, L = Array.from({ length:n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+    L[i][j] = k(A[i]) === k(B[j]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const ua = [], ub = []; let i = 0, j = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && k(A[i]) === k(B[j])) { ua.push(esc(A[i])); ub.push(esc(B[j])); i++; j++; }
+    else if (j < m && (i >= n || L[i][j + 1] >= L[i + 1][j])) { ub.push(`<span class="dplus">${esc(B[j])}</span>`); j++; }
+    else { ua.push(`<span class="dx">${esc(A[i])}</span>`); i++; }
+  }
+  return { a: ua.join(' '), b: ub.join(' ') };
+}
+// La versione più vicina a quella scritta: quella corretta da Claude, altrimenti la versione più simile tra le mie
+function bestTarget(q, user, r) {
+  if (r && r.corrected && r.source === 'ai') return r.corrected;
+  if (q.t === 'gram') return fullEnglish(q);
+  const score = e => { const d = wordDiff(user, e); return (d.a.match(/class="dx"/g) || []).length + (d.b.match(/class="dplus"/g) || []).length; };
+  return q.en.slice().sort((x, y) => score(x) - score(y))[0];
+}
+function lineCorrectionHtml(q, user, r) {
+  const target = bestTarget(q, user, r);
+  const d = wordDiff(user, target);
+  const v = r ? r.verdict : '';
+  const mk = v === 'understood' ? '≈' : v === 'wrong' ? '✗' : '';
+  let h = `<div class="tl-your v-${v || 'none'}">${mk ? `<span class="mk">${mk}</span>` : ''}${d.a}</div>`;
+  h += `<div class="tl-fix"><span class="mk">✓</span>${d.b}</div>`;
+  if (norm(target) !== norm(q.en[0]) && !q.en.some(e => norm(e) === norm(target))) h += `<div class="tl-ref">Versione del testo: ${esc(q.en[0])}</div>`;
+  if (r && r.explanation) h += `<div class="tl-why">${esc(r.explanation)}</div>`;
+  return h;
 }
 
 function fullEnglish(q) {
@@ -695,7 +736,10 @@ function finish(q, user, r) {
   fb(r.verdict === 'minor' ? 'minor' : und ? 'understood' : ok ? 'correct' : 'wrong', msgs[r.verdict] || (ok ? 'Giusta! ✓' : 'Sbagliata ✗'));
   const cls = r.verdict === 'minor' ? 'mi' : und ? 'un' : ok ? 'ok' : 'ko';
   let html = '';
-  if (r.source === 'ai' && r.corrected && norm(r.corrected) !== norm(user)) html += `<span class="lbl">Versione corretta</span><div class="en">${esc(r.corrected)}</div>`;
+  if (r.verdict !== 'correct' && q.t !== 'gram') {
+    const d = wordDiff(user, bestTarget(q, user, r));
+    html += `<span class="lbl">La tua risposta</span><div>${d.a}</div><span class="lbl">Versione corretta</span><div class="en">${d.b}</div>`;
+  }
   if (r.explanation) html += `<span class="lbl">${ok ? 'Nota' : 'Perché'}</span><div class="why">${esc(r.explanation)}</div>`;
   if (q.t === 'gram' && q.item.why && (!ok || !r.explanation)) html += `<span class="lbl">Regola</span><div class="why">${esc(q.item.why)}</div>`;
   if (q.t === 'idiom' && q.item.note) html += `<span class="lbl">Uso</span><div class="why">${esc(q.item.note)}</div>`;
@@ -709,13 +753,9 @@ function finish(q, user, r) {
   if (q.t === 'text') {
     document.querySelector('.text-lines').innerHTML = textLinesHtml(q.item, q.line);
     const cur = document.querySelector('.tl.current');
-    let h = `<div class="tl-your v-${r.verdict in msgs ? r.verdict : (ok ? 'correct' : 'wrong')}">${esc(user)}</div>`;
-    if (r.verdict !== 'correct') {
-      const fix = r.corrected && norm(r.corrected) !== norm(user) ? r.corrected : '';
-      if (fix && r.verdict === 'minor') h += `<div class="tl-fix">→ ${esc(fix)}</div>`;
-      else h += `<div class="tl-fix">✓ ${esc(fullEnglish(q))}</div>`;
-      if (r.explanation) h += `<div class="tl-why">${esc(r.explanation)}</div>`;
-    }
+    let h = r.verdict === 'correct'
+      ? `<div class="tl-your v-correct">${esc(user)}</div>`
+      : lineCorrectionHtml(q, user, r);
     if (cur) cur.insertAdjacentHTML('beforeend', h);
     scrollLinesToCurrent(); setTimeout(scrollLinesToCurrent, 60);
   }
@@ -724,12 +764,14 @@ function finish(q, user, r) {
     updateFmHead();
     const a = document.getElementById('ans');
     a.readOnly = false; a.value = ''; a.className = 'answer';
-    a.placeholder = ok ? 'Avanti tra un attimo…' : 'Leggi la correzione, poi Invio ↵';
+    a.placeholder = ok ? 'Avanti tra un attimo…' : 'Tasto Invio o «Avanti →» per la frase successiva';
     if (ok) {
       fb('correct', msgs[r.verdict] || 'Giusta! ✓');
       autoNextTimer = setTimeout(() => { if (answered && currentResult && currentResult.q.key === q.key) nextItem(); }, 1300);
     } else if (r.source === 'ai') {
       fb(und ? 'understood' : 'wrong', (und ? 'Comprensibile ≈' : 'Sbagliata ✗') + ` <button class="link" onclick="overrideCorrect()">era giusta</button>`);
+    } else {
+      fb(und ? 'understood' : 'wrong', und ? 'Comprensibile ≈' : 'Sbagliata ✗');
     }
     return;
   }
@@ -780,7 +822,7 @@ function skipItem() {
     scrollLinesToCurrent();
   }
   if (document.body.classList.contains('fm')) {
-    const a = document.getElementById('ans'); a.readOnly = false; a.value = ''; a.placeholder = 'Invio ↵ per continuare';
+    const a = document.getElementById('ans'); a.readOnly = false; a.value = ''; a.placeholder = 'Tasto Invio o «Avanti →» per la frase successiva';
     return;
   }
   document.getElementById('next-btn').focus();
@@ -1081,7 +1123,7 @@ window.__stableStr = function stable(v) {
   return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
 };
 
-console.log('[Version] English Practice · Frasi v1.21 · 14 dicembre 2026');
+console.log('[Version] English Practice · Frasi v1.22 · 14 dicembre 2026');
 if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) document.body.classList.add('no-speech');
 if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
 fillRules();
