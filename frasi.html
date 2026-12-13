@@ -289,7 +289,7 @@
   </div>
 </div>
 
-<div class="app-footer">English Practice · Frasi · v1.22 · 14 dicembre 2026 · Correzione parola per parola: evidenziate solo le parole sbagliate e quelle cambiate</div>
+<div class="app-footer">English Practice · Frasi · v1.23 · 14 dicembre 2026 · Correzione parola per parola; numero di versione visibile anche a schermo intero</div>
 
 <script src="frasi-data.js"></script>
 <script>
@@ -462,7 +462,8 @@ function layoutFM() {
 }
 function updateFmHead() {
   const q = currentQ(); const pos = document.getElementById('fm-pos'); if (!pos || !q) return;
-  pos.textContent = q.item.title + ' · riga ' + (q.line + 1) + '/' + q.item.lines.length;
+  const ver = (document.querySelector('.app-footer').textContent.match(/v\d+\.\d+/) || [''])[0];
+  pos.innerHTML = esc(q.item.title + ' · riga ' + (q.line + 1) + '/' + q.item.lines.length) + ` <span style="color:var(--text3)">· ${ver}</span>`;
   const dot = (c, n) => `<span class="pill" style="margin-left:6px"><i style="background:${c}"></i>${n}</span>`;
   document.getElementById('fm-pills').innerHTML = dot('#22c55e', session.ok) + dot('#f59e0b', session.und || 0) + dot('#b3261e', session.ko);
 }
@@ -1123,7 +1124,7 @@ window.__stableStr = function stable(v) {
   return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
 };
 
-console.log('[Version] English Practice · Frasi v1.22 · 14 dicembre 2026');
+console.log('[Version] English Practice · Frasi v1.23 · 14 dicembre 2026');
 if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) document.body.classList.add('no-speech');
 if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
 fillRules();
