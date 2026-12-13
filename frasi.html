@@ -74,13 +74,13 @@
   .gap.ko { color:var(--red); border-color:var(--red); }
 
   .text-ctx { font-size:14px; color:var(--text2); font-style:italic; margin-bottom:14px; }
-  .text-lines { margin-bottom:16px; border-left:3px solid var(--border); padding-left:14px; }
+  .text-lines { position:relative; margin-bottom:16px; border-left:3px solid var(--border); padding-left:14px; max-height:45vh; overflow-y:auto; -webkit-overflow-scrolling:touch; scroll-behavior:smooth; }
   .tl { margin-bottom:10px; font-size:15px; line-height:1.45; }
-  .tl .tl-it { color:var(--text3); }
+  .tl .tl-it { color:#5a554f; }
   .tl .tl-en { color:var(--green); font-size:14px; }
   .tl .tl-en.ko { color:var(--red); }
   .tl.current .tl-it { font-family:'Lora',serif; font-size:22px; color:var(--text); }
-  .tl.todo .tl-it { color:var(--border2); }
+  .tl.todo .tl-it { color:#8a857e; }
 
   .input-row { display:flex; gap:8px; align-items:flex-start; }
   .answer { flex:1; padding:12px 16px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; color:var(--text);
@@ -157,7 +157,9 @@
     .card { padding:18px; }
     .q-main { font-size:21px; }
     .tl.current .tl-it { font-size:19px; }
-    nav { padding:12px 14px; }
+    nav { padding:12px 14px; position:static; }
+    .text-ctx { font-size:13px; margin-bottom:8px; }
+    .tl { margin-bottom:8px; }
   }
 </style>
 </head>
@@ -248,7 +250,7 @@
   </div>
 </div>
 
-<div class="app-footer">English Practice · Frasi · v1.18 · 13 dicembre 2026 · Nuovi colori (niente rosa), terzo pallino arancione per le risposte sbagliate ma comprensibili</div>
+<div class="app-footer">English Practice · Frasi · v1.19 · 14 dicembre 2026 · Testi lunghi: italiano più scuro, italiano e traduzione sempre visibili insieme sull'iPhone</div>
 
 <script src="frasi-data.js"></script>
 <script>
@@ -383,8 +385,41 @@ function showItem() {
     <div id="reveal"></div>`;
   const ans = document.getElementById('ans');
   ans.addEventListener('keydown', onAnswerKey);
+  if (q.t === 'text') {
+    ans.addEventListener('focus', () => { setTimeout(fitTextLines, 350); setTimeout(fitTextLines, 800); });
+    ans.addEventListener('blur', () => setTimeout(fitTextLines, 350));
+    setTimeout(scrollLinesToCurrent, 50);
+  }
   setTimeout(() => ans.focus(), 80);
 }
+
+// TESTI LUNGHI: italiano e inglese sempre visibili insieme.
+// Le righe stanno in un riquadro scorrevole; la riga da tradurre resta in fondo al riquadro,
+// subito sopra il campo di risposta. Sull'iPhone, con la tastiera aperta, il riquadro
+// si adatta allo spazio rimasto.
+function scrollLinesToCurrent() {
+  const box = document.querySelector('.text-lines'); if (!box) return;
+  const cur = box.querySelector('.tl.current'); if (!cur) return;
+  box.scrollTop = Math.max(0, cur.offsetTop + cur.offsetHeight - box.clientHeight + 4);
+}
+function fitTextLines() {
+  const box = document.querySelector('.text-lines'); if (!box) return;
+  const ans = document.getElementById('ans');
+  const small = window.innerWidth <= 700;
+  const typing = ans && document.activeElement === ans && !ans.readOnly;
+  if (!small || !typing) { box.style.maxHeight = ''; scrollLinesToCurrent(); return; }
+  const vv = window.visualViewport;
+  const viewH = vv ? vv.height : window.innerHeight;
+  const below = ans.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom; // campo + spazi
+  box.style.maxHeight = Math.max(110, Math.floor(viewH - below - 24)) + 'px';
+  scrollLinesToCurrent();
+  const top = box.getBoundingClientRect().top + window.scrollY - (vv ? vv.offsetTop : 0) - 8;
+  window.scrollTo({ top, behavior:'auto' });
+}
+if (window.visualViewport) window.visualViewport.addEventListener('resize', () => {
+  const ans = document.getElementById('ans');
+  if (document.querySelector('.text-lines') && ans && document.activeElement === ans) fitTextLines();
+});
 
 function gramSentence(g, fill, cls) {
   const parts = g.s.split('___');
@@ -576,6 +611,7 @@ function finish(q, user, r) {
   if (q.t === 'text') {
     const cur = document.querySelector('.tl.current');
     if (cur) cur.insertAdjacentHTML('beforeend', `<div class="tl-en ${ok ? '' : 'ko'}">${esc(ok ? user : q.en[0])}</div>`);
+    setTimeout(scrollLinesToCurrent, 50);
   }
   document.getElementById('next-btn').focus();
 }
@@ -898,7 +934,7 @@ window.__stableStr = function stable(v) {
   return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
 };
 
-console.log('[Version] English Practice · Frasi v1.18 · 13 dicembre 2026');
+console.log('[Version] English Practice · Frasi v1.19 · 14 dicembre 2026');
 if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) document.body.classList.add('no-speech');
 if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
 fillRules();
