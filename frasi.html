@@ -312,7 +312,7 @@
   </div>
 </div>
 
-<div class="app-footer">English Practice · Frasi · v1.26 · 14 dicembre 2026 · Correzione con gravità degli errori e voto</div>
+<div class="app-footer">English Practice · Frasi · v1.27 · 14 dicembre 2026 · Ripasso errori: nessun tasto Focus evidenziato</div>
 
 <script src="frasi-data.js?v=1.25"></script>
 <script>
@@ -360,7 +360,8 @@ function onTypeChange() {
 // ── Tasti FOCUS: un giro di frasi tutte sulla stessa struttura
 let currentFocus = null;
 function renderFocusRow() {
-  const on = document.getElementById('type-select').value === 'focus';
+  // Nel ripasso errori le frasi vengono da strutture diverse: nessun tasto evidenziato
+  const on = document.getElementById('type-select').value === 'focus' && !(session && session.mode === 'review');
   document.getElementById('focus-row').innerHTML = '<span class="lbl-f">🎯 Focus:</span>' +
     Object.entries(FRASI_FOCUS_INFO).map(([k, f]) =>
       `<button class="focus-btn ${on && currentFocus === k ? 'active' : ''}" onclick="selectFocus('${k}')">${esc(f.name)}</button>`).join('');
@@ -412,6 +413,7 @@ function startReview() {
   if (!keys.length) { alert('Non ci sono errori da ripassare. 🎉'); return; }
   session = { mode:'review', type:'review', deck:keys, idx:0, line:0, ok:0, ko:0, results:{} };
   saveSession();
+  renderFocusRow();
   showSection('ex', document.querySelectorAll('.tab-btn')[0]);
   showItem();
 }
@@ -1238,7 +1240,7 @@ window.__stableStr = function stable(v) {
   return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
 };
 
-console.log('[Version] English Practice · Frasi v1.26 · 14 dicembre 2026');
+console.log('[Version] English Practice · Frasi v1.27 · 14 dicembre 2026');
 if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) document.body.classList.add('no-speech');
 if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
 fillRules();
