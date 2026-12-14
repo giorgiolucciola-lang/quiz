@@ -158,6 +158,18 @@
   .chk { display:flex; gap:8px; align-items:center; font-size:14px; color:var(--text); margin-top:12px; cursor:pointer; }
   .chk input { width:18px; height:18px; accent-color:var(--accent); }
 
+  /* Errori classificati per gravità */
+  .errs { list-style:none; margin:4px 0 0; padding:0; }
+  .errs li { font-size:14px; color:var(--text2); line-height:1.45; margin:5px 0; }
+  .errs li .sev, .errs li .etype { margin-right:6px; }
+  .sev { font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding:1px 7px; border-radius:4px; white-space:nowrap; }
+  .sev-lieve { background:#f1f6e4; color:var(--olive); border:1px solid #c9dc9c; }
+  .sev-media { background:#fdf1e6; color:var(--orange); border:1px solid #f0c49a; }
+  .sev-grave { background:#fbeaea; color:var(--red); border:1px solid #e6b0ac; }
+  .etype { font-size:11px; color:var(--text3); font-weight:600; }
+  .score { font-size:13px; font-weight:600; color:var(--text2); margin-left:8px; white-space:nowrap; }
+  .tl .errs li { font-size:13px; }
+
   .app-footer { text-align:center; padding:32px 24px 24px; font-size:12px; color:var(--text3); border-top:1px solid var(--border); margin-top:40px; }
 
   /* Righe dei testi: risultato direttamente nella riga */
@@ -272,7 +284,7 @@
 <div class="section" id="sec-set">
   <div class="set-card">
     <h3>Correzione con Claude</h3>
-    <p>Quando la tua risposta non coincide con una delle mie, l'app la manda a Claude, che la giudica come farebbe un insegnante: accetta le varianti corrette, ti dà la versione corretta e ti spiega l'errore in italiano. Le risposte hanno quattro livelli: <strong>giusta</strong>, <strong>quasi perfetta</strong> (piccola svista, conta come giusta), <strong>sbagliata ma comprensibile</strong> (un inglese ti capirebbe, ma finisce negli errori da ripassare) e <strong>sbagliata</strong>.</p>
+    <p>Quando la tua risposta non coincide con una delle mie, l'app la manda a Claude, che la giudica come farebbe un insegnante: accetta le varianti corrette, ti dà la versione corretta e ti spiega l'errore in italiano. Le risposte hanno quattro livelli: <strong>giusta</strong>, <strong>quasi perfetta</strong> (piccola svista, conta come giusta), <strong>sbagliata ma comprensibile</strong> (un inglese ti capirebbe, ma finisce negli errori da ripassare) e <strong>sbagliata</strong>. Ogni errore viene classificato come <strong>lieve</strong> (svista che non cambia il senso), <strong>medio</strong> (inglese scorretto ma il senso arriva) o <strong>grave</strong> (il senso cambia o non si capisce), e la frase riceve un voto da 0 a 10. Il giudizio è tarato per un principiante: conta soprattutto la grammatica, il lessico solo quando la parola è sbagliata, non quando è solo meno elegante.</p>
     <input type="password" id="key-input" class="key-input" placeholder="Incolla qui la chiave (inizia con sk-ant-...)" autocomplete="off" spellcheck="false">
     <div class="set-row">
       <button class="btn primary" onclick="saveKey()">Salva e prova</button>
@@ -300,7 +312,7 @@
   </div>
 </div>
 
-<div class="app-footer">English Practice · Frasi · v1.25 · 14 dicembre 2026 · Tasti Focus: terzo e secondo condizionale, future in the past, causativa, modali</div>
+<div class="app-footer">English Practice · Frasi · v1.26 · 14 dicembre 2026 · Correzione con gravità degli errori e voto</div>
 
 <script src="frasi-data.js?v=1.25"></script>
 <script>
@@ -742,7 +754,8 @@ function lineCorrectionHtml(q, user, r) {
   let h = `<div class="tl-your v-${v || 'none'}">${mk ? `<span class="mk">${mk}</span>` : ''}${d.a}</div>`;
   h += `<div class="tl-fix"><span class="mk">✓</span>${d.b}</div>`;
   if (norm(target) !== norm(q.en[0]) && !q.en.some(e => norm(e) === norm(target))) h += `<div class="tl-ref">Versione del testo: ${esc(q.en[0])}</div>`;
-  if (r && r.explanation) h += `<div class="tl-why">${esc(r.explanation)}</div>`;
+  if (r && r.errs && r.errs.length) h += errsHtml(r.errs);
+  else if (r && r.explanation) h += `<div class="tl-why">${esc(r.explanation)}</div>`;
   return h;
 }
 
@@ -783,14 +796,15 @@ function finish(q, user, r) {
 
   // Messaggio
   const msgs = { correct:'Giusta! ✓', minor:'Quasi perfetta ✓', understood:'Sbagliata, ma un inglese ti capirebbe ≈', wrong:'Sbagliata ✗' };
-  fb(r.verdict === 'minor' ? 'minor' : und ? 'understood' : ok ? 'correct' : 'wrong', msgs[r.verdict] || (ok ? 'Giusta! ✓' : 'Sbagliata ✗'));
+  fb(r.verdict === 'minor' ? 'minor' : und ? 'understood' : ok ? 'correct' : 'wrong', (msgs[r.verdict] || (ok ? 'Giusta! ✓' : 'Sbagliata ✗')) + (r.verdict !== 'correct' ? scoreHtml(r) : ''));
   const cls = r.verdict === 'minor' ? 'mi' : und ? 'un' : ok ? 'ok' : 'ko';
   let html = '';
   if (r.verdict !== 'correct' && q.t !== 'gram') {
     const d = wordDiff(user, bestTarget(q, user, r));
     html += `<span class="lbl">La tua risposta</span><div>${d.a}</div><span class="lbl">Versione corretta</span><div class="en">${d.b}</div>`;
   }
-  if (r.explanation) html += `<span class="lbl">${ok ? 'Nota' : 'Perché'}</span><div class="why">${esc(r.explanation)}</div>`;
+  if (r.errs && r.errs.length) html += `<span class="lbl">Errori, dal più grave</span>${errsHtml(r.errs)}`;
+  if (r.explanation) html += `<span class="lbl">${ok ? 'Nota' : 'In breve'}</span><div class="why">${esc(r.explanation)}</div>`;
   if (q.t === 'gram' && q.item.why && (!ok || !r.explanation)) html += `<span class="lbl">Regola</span><div class="why">${esc(q.item.why)}</div>`;
   if (q.t === 'idiom' && q.item.note) html += `<span class="lbl">Uso</span><div class="why">${esc(q.item.note)}</div>`;
   if (q.t === 'focus' && (!ok || !r.explanation)) html += `<span class="lbl">Regola</span><div class="why">${esc(FRASI_FOCUS_INFO[q.item.focus].rule)}</div>`;
@@ -820,7 +834,7 @@ function finish(q, user, r) {
       fb('correct', msgs[r.verdict] || 'Giusta! ✓');
       autoNextTimer = setTimeout(() => { if (answered && currentResult && currentResult.q.key === q.key) nextItem(); }, 1300);
     } else if (r.source === 'ai') {
-      fb(und ? 'understood' : 'wrong', (und ? 'Comprensibile ≈' : 'Sbagliata ✗') + ` <button class="link" onclick="overrideCorrect()">era giusta</button>`);
+      fb(und ? 'understood' : 'wrong', (und ? 'Comprensibile ≈' : 'Sbagliata ✗') + scoreHtml(r) + ` <button class="link" onclick="overrideCorrect()">era giusta</button>`);
     } else {
       fb(und ? 'understood' : 'wrong', und ? 'Comprensibile ≈' : 'Sbagliata ✗');
     }
@@ -852,6 +866,7 @@ function addError(q, user, r) {
   e.ref = fullEnglish(q); e.your = user;
   e.fix = r.corrected || ''; e.why = r.explanation || (q.t === 'gram' ? q.item.why : '');
   e.verdict = r.verdict || 'wrong';
+  e.errs = r.errs || []; e.score = r.score != null ? r.score : null;
   e.count = (e.count || 0) + 1; e.ts = Date.now(); e.resolved = false;
   errors[q.key] = e; saveErrors();
 }
@@ -969,18 +984,21 @@ async function callClaude(system, user, maxTokens) {
   return txt;
 }
 
-const JUDGE_SYSTEM = `You are a kind but precise English teacher. Your student is an Italian adult at B1-B2 level practising English.
-You receive an exercise, the reference answer(s) and the student's answer. Decide whether the student's answer is correct.
-Rules:
-- Accept any answer that is grammatically correct, natural English and keeps the meaning of the Italian, even if worded differently from the reference.
-- Ignore capital letters, final punctuation, missing apostrophes in contractions only if obvious typos, and British vs American spelling.
-- "minor": the answer is understandable and essentially right, but has a small slip (one typo, a missing or wrong article, a small word order slip) that does not change the meaning.
-- "understood": NOT correct English (wrong tense, wrong preposition, wrong word, spelling mistakes, broken grammar), BUT a native speaker hearing or reading it in a normal conversation would still clearly understand what the student means. Use this generously for spoken-style answers that get the message across despite errors.
-- "wrong": the meaning is lost, different or seriously unclear, or the answer is missing the point of the exercise (e.g. the wrong idiom, the wrong word in a gap-fill).
-- For gap-fill exercises judge only the word(s) the student wrote for the gap, within the full sentence.
+const JUDGE_SYSTEM = `You are a kind, patient English teacher. Your student is an Italian adult BEGINNER (A2 level) practising English.
+You receive an exercise, the reference answer(s) and the student's answer. Judge it as a fair teacher of a beginner would: mainly GRAMMAR, then VOCABULARY only when a word is really wrong. Do not demand elegance.
+What is NOT an error:
+- Correct English that keeps the meaning of the Italian, even if worded differently or more simply than the reference (e.g. 'Nice!' instead of 'How kind!', 'We would like that very much' instead of 'We'd love to').
+- Capital letters, final punctuation, contractions or not, British vs American spelling.
+List every real error, each with a type and a severity:
+- type: 'grammatica' (tense, verb form, auxiliary, word order, articles, plurals, prepositions, pronouns, missing subject or verb), 'lessico' (wrong word, false friend, word that does not exist, idiom missing in an idiom exercise), 'ortografia' (spelling).
+- severity 'lieve': small slip that does not change the meaning and a native speaker barely notices (typo, missing or wrong article, plural -s, small word-order slip, slightly unnatural word).
+- severity 'media': clearly wrong English, but the meaning still gets through (wrong tense that does not change what is meant, missing auxiliary, wrong preposition, wrong word close in meaning, he/she + verb without -s).
+- severity 'grave': the error changes the meaning or makes it unclear (a tense or verb that turns the question or statement into something else, e.g. 'Have we brought something?' for 'Should we bring something?'; missing main verb; negation lost or added; a word with a different meaning; wrong idiom or wrong gap word).
+verdict follows from the worst error: no errors = 'correct'; only 'lieve' errors = 'minor'; worst is 'media' = 'understood'; any 'grave' = 'wrong'.
+For gap-fill exercises judge only the word(s) the student wrote for the gap, within the full sentence.
 Reply ONLY with a JSON object, no other text:
-{"verdict":"correct"|"minor"|"understood"|"wrong","corrected":"the student's answer corrected with as few changes as possible (same as the answer if already correct)","explanation":"max 3 short sentences IN ITALIAN: if not correct, list the main mistakes simply; for understood, also say that the message would be understood in conversation; if correct, empty string or a brief useful tip"}
-Do not use code fences. Inside the JSON strings use single quotes, never double quotes.`;
+{"verdict":"correct"|"minor"|"understood"|"wrong","corrected":"the student's answer corrected with as few changes as possible (same as the answer if already correct)","errors":[{"type":"grammatica"|"lessico"|"ortografia","severity":"lieve"|"media"|"grave","what":"IN ITALIAN, max 15 words: the wrong words -> the right ones and why"}],"explanation":"IN ITALIAN, max 2 short sentences: overall comment for a beginner (if understood, say the message would be understood in conversation); empty string if correct"}
+errors is [] when the answer is correct. Do not use code fences. Inside the JSON strings use single quotes, never double quotes.`;
 
 async function askClaude(q, user) {
   let prompt;
@@ -1003,14 +1021,41 @@ Student's answer: ${user}`;
   }
   let j = null, txt = '';
   for (let attempt = 1; attempt <= 2 && !j; attempt++) {
-    txt = await callClaude(JUDGE_SYSTEM, prompt, 700);
+    txt = await callClaude(JUDGE_SYSTEM, prompt, 900);
     j = parseJudge(txt);
     if (!j) console.warn('[Claude] risposta non leggibile (tentativo ' + attempt + '):', txt);
   }
   if (!j) throw new Error('risposta non leggibile');
-  const v = String(j.verdict || '').toLowerCase();
-  return { verdict: ['correct','minor','understood','wrong'].includes(v) ? v : 'wrong', corrected: j.corrected || '', explanation: j.explanation || '' };
+  let v = String(j.verdict || '').toLowerCase();
+  const errs = cleanErrs(j.errors);
+  // Il giudizio segue l'errore più grave, così è sempre coerente con l'elenco
+  if (errs.length) v = errs.some(e => e.sev === 'grave') ? 'wrong' : errs.some(e => e.sev === 'media') ? 'understood' : 'minor';
+  v = ['correct','minor','understood','wrong'].includes(v) ? v : 'wrong';
+  return { verdict: v, corrected: j.corrected || '', explanation: j.explanation || '', errs, score: scoreOf(errs, v) };
 }
+
+// ── Gravità degli errori e voto
+const SEV_LABEL = { lieve:'Lieve', media:'Medio', grave:'Grave' };
+const SEV_W = { lieve:1, media:3, grave:5 };
+function cleanErrs(list) {
+  if (!Array.isArray(list)) return [];
+  const sevs = { lieve:1, media:1, grave:1 };
+  return list.map(e => ({
+    type: String(e && e.type || '').toLowerCase(),
+    sev: sevs[String(e && e.severity || '').toLowerCase()] ? String(e.severity).toLowerCase() : 'media',
+    what: String(e && e.what || '').trim()
+  })).filter(e => e.what).sort((a, b) => SEV_W[b.sev] - SEV_W[a.sev]);
+}
+function scoreOf(errs, v) {
+  if (!errs.length) return v === 'correct' ? 10 : v === 'minor' ? 9 : v === 'understood' ? 6 : 3;
+  return Math.max(0, 10 - errs.reduce((n, e) => n + SEV_W[e.sev], 0));
+}
+function errsHtml(errs) {
+  if (!errs || !errs.length) return '';
+  return '<ul class="errs">' + errs.map(e =>
+    `<li><span class="sev sev-${e.sev}">${SEV_LABEL[e.sev]}</span>${e.type ? `<span class="etype">${esc(e.type)}</span>` : ''}<span>${esc(e.what)}</span></li>`).join('') + '</ul>';
+}
+function scoreHtml(r) { return r && r.source === 'ai' && r.score != null ? `<span class="score">voto ${r.score}/10</span>` : ''; }
 
 // Estrae il JSON anche se Claude aggiunge testo, ``` o virgolette "curve"
 function parseJudge(txt) {
@@ -1109,10 +1154,10 @@ function renderErrors() {
           <div class="err-it" style="margin-top:6px">${esc(e.it)}</div>
           ${e.your ? `<div class="err-your">${esc(e.your)}</div>` : ''}
           <div class="err-ref">${esc(e.fix && norm(e.fix) !== norm(e.ref) ? e.fix + '  ·  ' + e.ref : e.ref)}</div>
-          ${e.why ? `<div class="err-why">${esc(e.why)}</div>` : ''}
+          ${e.errs && e.errs.length ? errsHtml(e.errs) : e.why ? `<div class="err-why">${esc(e.why)}</div>` : ''}
         </div>
         <div style="text-align:right">
-          <div class="err-meta">${e.count}× · ${new Date(e.ts).toLocaleDateString('it-IT')}</div>
+          <div class="err-meta">${e.score != null ? 'voto ' + e.score + '/10 · ' : ''}${e.count}× · ${new Date(e.ts).toLocaleDateString('it-IT')}</div>
           <button class="link" onclick="resolveError('${esc(e.key)}')" style="margin-top:6px">Rimuovi</button>
         </div>
       </div>
@@ -1193,7 +1238,7 @@ window.__stableStr = function stable(v) {
   return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
 };
 
-console.log('[Version] English Practice · Frasi v1.25 · 14 dicembre 2026');
+console.log('[Version] English Practice · Frasi v1.26 · 14 dicembre 2026');
 if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) document.body.classList.add('no-speech');
 if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
 fillRules();
