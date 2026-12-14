@@ -67,6 +67,13 @@
   .tag-gram  { background:#eef0f8; color:#4a5a9a; border:1px solid #b8c0e0; }
   .tag-speak { background:#e8f4ee; color:#2a7a4a; border:1px solid #b0d8be; }
   .tag-text  { background:var(--amber-bg); color:var(--amber); border:1px solid var(--amber-border); }
+  .tag-focus { background:#fdecef; color:#a03a52; border:1px solid #efbccb; }
+  .focus-row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:-6px 0 18px; }
+  .focus-row .lbl-f { font-size:13px; color:var(--text2); font-weight:600; margin-right:2px; }
+  .focus-btn { padding:7px 14px; border-radius:20px; border:1px solid #efbccb; background:var(--surface); color:#a03a52;
+               font-family:'Outfit',sans-serif; font-size:14px; font-weight:500; cursor:pointer; transition:all .15s; }
+  .focus-btn:hover { background:#fdecef; }
+  .focus-btn.active { background:#a03a52; border-color:#a03a52; color:#fff; font-weight:600; }
   .q-main { font-family:'Lora',serif; font-size:26px; line-height:1.35; color:var(--text); margin-bottom:6px; }
   .q-sub { font-size:15px; color:var(--text2); margin-bottom:18px; }
   .gap { display:inline-block; min-width:70px; border-bottom:2px solid var(--accent); color:var(--accent); text-align:center; padding:0 4px; }
@@ -182,7 +189,7 @@
   body.fm .fm-head .fm-pos { flex:1; display:flex; min-width:0; white-space:nowrap; }
   body.fm .fm-head .fm-x { border:1px solid var(--border2); background:var(--surface2); border-radius:20px; padding:3px 10px; font-size:12px; color:var(--text2); font-family:inherit; }
   body.fm .card-label, body.fm .text-ctx, body.fm #reveal { display:none; }
-  body.fm nav, body.fm .app-footer, body.fm .controls, body.fm .round-bar, body.fm .track, body.fm .totals { visibility:hidden; }
+  body.fm nav, body.fm .app-footer, body.fm .controls, body.fm .focus-row, body.fm .round-bar, body.fm .track, body.fm .totals { visibility:hidden; }
   body.fm .tl.current .tl-it { font-size:20px; }
   body.fm .text-lines { flex:1 1 auto; max-height:none !important; overflow:hidden; touch-action:none; margin-bottom:8px; scroll-behavior:smooth; }
   body.fm .text-lines.tall { overflow-y:auto; touch-action:pan-y; overscroll-behavior:contain; }
@@ -225,10 +232,12 @@
       <option value="gram">📐 Grammatica: completa la frase</option>
       <option value="speak">🗣️ Frasi del parlato</option>
       <option value="text">📄 Testi lunghi (dialoghi e racconti)</option>
+      <option value="focus">🎯 Focus su una struttura</option>
     </select>
     <select id="rule-select" onchange="newRound()" style="display:none"></select>
     <button class="btn" onclick="newRound()">Ricomincia</button>
   </div>
+  <div class="focus-row" id="focus-row"></div>
   <div class="round-bar">
     <span id="round-pos">—</span>
     <span>
@@ -252,6 +261,7 @@
       <option value="gram">Grammatica</option>
       <option value="speak">Frasi del parlato</option>
       <option value="text">Testi lunghi</option>
+      <option value="focus">Focus strutture</option>
     </select>
   </div>
   <div id="err-list"></div>
@@ -285,14 +295,14 @@
   </div>
   <div class="set-card">
     <h3>Dati</h3>
-    <p>Contenuti: <code>frasi-data.js</code> (60 espressioni, 100 frasi di grammatica, 80 frasi del parlato, 15 testi). Progressi ed errori: <code>ep_frasi_stats</code>, <code>ep_frasi_errors</code>, sincronizzati su Firebase nel documento <code>sync/giorgio_frasi</code>. Il giro in corso (<code>ep_frasi_session</code>) resta sul dispositivo.</p>
+    <p>Contenuti: <code>frasi-data.js</code> (60 espressioni, 100 frasi di grammatica, 80 frasi del parlato, 15 testi, 200 frasi di focus: 40 per ognuna delle 5 strutture). Progressi ed errori: <code>ep_frasi_stats</code>, <code>ep_frasi_errors</code>, sincronizzati su Firebase nel documento <code>sync/giorgio_frasi</code>. Il giro in corso (<code>ep_frasi_session</code>) resta sul dispositivo.</p>
     <p style="margin-top:8px;"><button class="link" onclick="resetStats()">Azzera i progressi delle frasi</button></p>
   </div>
 </div>
 
-<div class="app-footer">English Practice · Frasi · v1.24 · 14 dicembre 2026 · Revisione notturna: correzioni alla modalità schermo intero e alla chiamata a Claude</div>
+<div class="app-footer">English Practice · Frasi · v1.25 · 14 dicembre 2026 · Tasti Focus: terzo e secondo condizionale, future in the past, causativa, modali</div>
 
-<script src="frasi-data.js"></script>
+<script src="frasi-data.js?v=1.25"></script>
 <script>
 // ════════════════════════════════════════════════════════════
 //  STATO
@@ -318,7 +328,7 @@ function cloudSync() { if (window.__frasiSync) window.__frasiSync(); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
-const TYPE_NAME = { idiom:'Espressione idiomatica', gram:'Grammatica', speak:'Frase del parlato', text:'Testo lungo' };
+const TYPE_NAME = { idiom:'Espressione idiomatica', gram:'Grammatica', speak:'Frase del parlato', text:'Testo lungo', focus:'Focus' };
 
 // ════════════════════════════════════════════════════════════
 //  GIRO (deck)
@@ -329,7 +339,25 @@ function fillRules() {
   sel.innerHTML = '<option value="all">Tutte le regole</option>' + rules.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('');
 }
 function onTypeChange() {
-  document.getElementById('rule-select').style.display = document.getElementById('type-select').value === 'gram' ? '' : 'none';
+  const type = document.getElementById('type-select').value;
+  document.getElementById('rule-select').style.display = type === 'gram' ? '' : 'none';
+  if (type === 'focus' && !FRASI_FOCUS_INFO[currentFocus]) currentFocus = 'c3';
+  renderFocusRow();
+  newRound();
+}
+// ── Tasti FOCUS: un giro di frasi tutte sulla stessa struttura
+let currentFocus = null;
+function renderFocusRow() {
+  const on = document.getElementById('type-select').value === 'focus';
+  document.getElementById('focus-row').innerHTML = '<span class="lbl-f">🎯 Focus:</span>' +
+    Object.entries(FRASI_FOCUS_INFO).map(([k, f]) =>
+      `<button class="focus-btn ${on && currentFocus === k ? 'active' : ''}" onclick="selectFocus('${k}')">${esc(f.name)}</button>`).join('');
+}
+function selectFocus(k) {
+  currentFocus = k;
+  document.getElementById('type-select').value = 'focus';
+  document.getElementById('rule-select').style.display = 'none';
+  renderFocusRow();
   newRound();
 }
 function itemDone(id) { const s = stats[id]; return s && s.ok > 0; }
@@ -337,10 +365,24 @@ function textDone(t) { return t.lines.every((_, i) => itemDone(t.id + '#' + i));
 
 function newRound() {
   const type = document.getElementById('type-select').value;
-  const rule = document.getElementById('rule-select').value;
+  const rule = type === 'focus' ? currentFocus : document.getElementById('rule-select').value;
   let pool;
+  if (type === 'focus') {
+    // Mai ripetere a breve: prima le frasi mai viste, poi quelle viste ma mai indovinate,
+    // poi quelle già indovinate, sempre partendo dalla vista meno di recente
+    const all = FRASI_FOCUS.filter(x => x.focus === rule).map(x => BY_ID[x.id]);
+    const last = x => (stats[x.id] && stats[x.id].t) || 0;
+    const byOld = a => shuffle(a).sort((x, y) => last(x) - last(y));
+    const deck = [...shuffle(all.filter(x => !stats[x.id])),
+                  ...byOld(all.filter(x => stats[x.id] && !itemDone(x.id))),
+                  ...byOld(all.filter(x => itemDone(x.id)))].slice(0, ROUND_SIZE).map(x => x.id);
+    session = { mode:'normal', type, rule, deck, idx:0, line:0, ok:0, ko:0, results:{} };
+    saveSession();
+    showItem();
+    return;
+  }
   if (type === 'text') pool = FRASI_ALL.filter(x => x.t === 'text');
-  else if (type === 'mix') pool = FRASI_ALL.filter(x => x.t !== 'text');
+  else if (type === 'mix') pool = FRASI_ALL.filter(x => x.t !== 'text' && x.t !== 'focus');
   else pool = FRASI_ALL.filter(x => x.t === type && (type !== 'gram' || rule === 'all' || x.rule === rule));
   const isDone = x => x.t === 'text' ? textDone(x) : itemDone(x.id);
   // Prima quelle mai indovinate, poi le altre (in ordine casuale)
@@ -409,6 +451,10 @@ function showItem() {
     if (window.innerWidth <= 700 && fmOff) label += `<button class="fm-enter" onclick="fmOff=false; showItem()">⤢ Schermo intero</button>`;
     body = `<div class="fm-head"><span class="fm-pos" id="fm-pos"></span><span id="fm-pills"></span><button class="fm-x" onclick="fmOff=true; showItem()">Esci</button></div>
             <div class="text-ctx">${esc(it.ctx)}</div><div class="text-lines">${textLinesHtml(it, q.line)}</div>`;
+  } else if (q.t === 'focus') {
+    const f = FRASI_FOCUS_INFO[it.focus];
+    label = label.replace(`>${TYPE_NAME.focus}<`, `>Focus · ${esc(f.short)}<`);
+    body = `<div class="q-main">${esc(q.it)}</div><div class="q-sub">Traduci in inglese usando: <strong>${esc(f.name)}</strong></div>`;
   } else {
     if (it.cat) label += `<span>${esc(it.cat)}</span>`;
     body = `<div class="q-main">${esc(q.it)}</div><div class="q-sub">Traduci in inglese</div>`;
@@ -550,13 +596,13 @@ function updateRoundBar() {
   document.getElementById('bar-ko').style.width = (tot ? session.ko / tot * 100 : 0) + '%';
 }
 function updateTotals() {
-  const c = { idiom:[0,0], gram:[0,0], speak:[0,0], text:[0,0] };
+  const c = { idiom:[0,0], gram:[0,0], speak:[0,0], text:[0,0], focus:[0,0] };
   FRASI_ALL.forEach(x => {
     if (x.t === 'text') { x.lines.forEach((_, i) => { c.text[1]++; if (itemDone(x.id + '#' + i)) c.text[0]++; }); }
     else { c[x.t][1]++; if (itemDone(x.id)) c[x.t][0]++; }
   });
   document.getElementById('totals').textContent =
-    `Già indovinate almeno una volta — idiomi ${c.idiom[0]}/${c.idiom[1]} · grammatica ${c.gram[0]}/${c.gram[1]} · parlato ${c.speak[0]}/${c.speak[1]} · righe dei testi ${c.text[0]}/${c.text[1]}`;
+    `Già indovinate almeno una volta — idiomi ${c.idiom[0]}/${c.idiom[1]} · grammatica ${c.gram[0]}/${c.gram[1]} · parlato ${c.speak[0]}/${c.speak[1]} · righe dei testi ${c.text[0]}/${c.text[1]} · focus ${c.focus[0]}/${c.focus[1]}`;
 }
 
 function showFinished() {
@@ -747,6 +793,7 @@ function finish(q, user, r) {
   if (r.explanation) html += `<span class="lbl">${ok ? 'Nota' : 'Perché'}</span><div class="why">${esc(r.explanation)}</div>`;
   if (q.t === 'gram' && q.item.why && (!ok || !r.explanation)) html += `<span class="lbl">Regola</span><div class="why">${esc(q.item.why)}</div>`;
   if (q.t === 'idiom' && q.item.note) html += `<span class="lbl">Uso</span><div class="why">${esc(q.item.note)}</div>`;
+  if (q.t === 'focus' && (!ok || !r.explanation)) html += `<span class="lbl">Regola</span><div class="why">${esc(FRASI_FOCUS_INFO[q.item.focus].rule)}</div>`;
   html += `<span class="lbl">${ok ? 'La mia versione' : 'Risposta giusta'}</span><div class="row-audio"><span class="en">${esc(fullEnglish(q))}</span>${audioBtn()}</div>`;
   html += altHtml(q);
   if (!ok && r.source === 'ai') html += `<div class="self-btns"><button class="btn small" onclick="overrideCorrect()">Non sono d'accordo: segna come giusta</button></div>`;
@@ -945,7 +992,8 @@ Italian meaning: ${q.item.it}
 Accepted answers for the gap: ${q.en.join(' | ')}
 Student wrote for the gap: ${user}`;
   } else {
-    const kind = q.t === 'idiom' ? 'Translate this Italian idiomatic expression into the equivalent English expression' :
+    const kind = q.t === 'focus' ? `Translate this Italian sentence into English. The exercise practises ${FRASI_FOCUS_INFO[q.item.focus].en}. If the answer is correct English with the same meaning but does NOT use the target structure, use "minor" and explain in Italian how to say it with the target structure; if the target structure is used with a mistake, judge the mistake normally` :
+                 q.t === 'idiom' ? 'Translate this Italian idiomatic expression into the equivalent English expression' :
                  q.t === 'text'  ? `Translate this line of a dialogue/story ("${q.item.title}": ${q.item.ctx}) into English` :
                  'Translate this everyday spoken Italian sentence into natural spoken English';
     prompt = `Exercise: ${kind}.
@@ -1145,7 +1193,7 @@ window.__stableStr = function stable(v) {
   return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
 };
 
-console.log('[Version] English Practice · Frasi v1.24 · 14 dicembre 2026');
+console.log('[Version] English Practice · Frasi v1.25 · 14 dicembre 2026');
 if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) document.body.classList.add('no-speech');
 if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
 fillRules();
@@ -1155,9 +1203,12 @@ if (session && session.deck && session.deck.length && session.idx < session.deck
   if (session.type && session.mode !== 'review') {
     const ts = document.getElementById('type-select'); ts.value = session.type;
     if (session.type === 'gram') { document.getElementById('rule-select').style.display = ''; document.getElementById('rule-select').value = session.rule || 'all'; }
+    if (session.type === 'focus') currentFocus = session.rule;
   }
+  renderFocusRow();
   showItem();
 } else {
+  renderFocusRow();
   newRound();
 }
 </script>
