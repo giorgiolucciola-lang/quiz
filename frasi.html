@@ -179,12 +179,13 @@
                   z-index:300; display:flex; flex-direction:column; padding:10px 14px 8px; }
   body.fm .fm-head { display:flex; align-items:center; gap:10px; font-size:12px; color:var(--text2); padding-bottom:8px;
                      border-bottom:1px solid var(--border); margin-bottom:8px; flex:0 0 auto; touch-action:none; }
-  body.fm .fm-head .fm-pos { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  body.fm .fm-head .fm-pos { flex:1; display:flex; min-width:0; white-space:nowrap; }
   body.fm .fm-head .fm-x { border:1px solid var(--border2); background:var(--surface2); border-radius:20px; padding:3px 10px; font-size:12px; color:var(--text2); font-family:inherit; }
   body.fm .card-label, body.fm .text-ctx, body.fm #reveal { display:none; }
   body.fm nav, body.fm .app-footer, body.fm .controls, body.fm .round-bar, body.fm .track, body.fm .totals { visibility:hidden; }
   body.fm .tl.current .tl-it { font-size:20px; }
   body.fm .text-lines { flex:1 1 auto; max-height:none !important; overflow:hidden; touch-action:none; margin-bottom:8px; scroll-behavior:smooth; }
+  body.fm .text-lines.tall { overflow-y:auto; touch-action:pan-y; overscroll-behavior:contain; }
   body.fm .input-row, body.fm .answer-row { flex:0 0 auto; }
   body.fm .answer { min-height:44px; font-size:16px; padding:10px 12px; }
   body.fm .answer-row { margin-top:8px; gap:8px; }
@@ -289,7 +290,7 @@
   </div>
 </div>
 
-<div class="app-footer">English Practice · Frasi · v1.23 · 14 dicembre 2026 · Correzione parola per parola; numero di versione visibile anche a schermo intero</div>
+<div class="app-footer">English Practice · Frasi · v1.24 · 14 dicembre 2026 · Revisione notturna: correzioni alla modalità schermo intero e alla chiamata a Claude</div>
 
 <script src="frasi-data.js"></script>
 <script>
@@ -442,7 +443,7 @@ function showItem() {
     const keep = e => { if (e.target.closest('button') && !e.target.closest('.fm-x')) e.preventDefault(); };
     card.onmousedown = keep; card.onpointerdown = keep;
     // Niente trascinamento della pagina: tutto scorre da solo
-    card.ontouchmove = e => { if (!e.target.closest('#ans')) e.preventDefault(); };
+    card.ontouchmove = e => { if (!e.target.closest('#ans') && !e.target.closest('.text-lines.tall')) e.preventDefault(); };
     updateFmHead();
     layoutFM();
     try { ans.focus({ preventScroll:true }); } catch (e) { ans.focus(); }
@@ -463,7 +464,7 @@ function layoutFM() {
 function updateFmHead() {
   const q = currentQ(); const pos = document.getElementById('fm-pos'); if (!pos || !q) return;
   const ver = (document.querySelector('.app-footer').textContent.match(/v\d+\.\d+/) || [''])[0];
-  pos.innerHTML = esc(q.item.title + ' · riga ' + (q.line + 1) + '/' + q.item.lines.length) + ` <span style="color:var(--text3)">· ${ver}</span>`;
+  pos.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(q.item.title)}</span><span style="flex:0 0 auto">&nbsp;· riga ${q.line + 1}/${q.item.lines.length} <span style="color:var(--text3)">· ${ver}</span></span>`;
   const dot = (c, n) => `<span class="pill" style="margin-left:6px"><i style="background:${c}"></i>${n}</span>`;
   document.getElementById('fm-pills').innerHTML = dot('#22c55e', session.ok) + dot('#f59e0b', session.und || 0) + dot('#b3261e', session.ko);
 }
@@ -485,7 +486,9 @@ function scrollLinesToCurrent() {
   const cur = box.querySelector('.tl.current'); if (!cur) return;
   const next = cur.nextElementSibling;
   const peek = next ? Math.min(next.offsetHeight, 46) : 0;
-  box.scrollTop = Math.max(0, cur.offsetTop + cur.offsetHeight + peek - box.clientHeight + 4);
+  const tall = cur.offsetHeight + 8 > box.clientHeight;
+  box.classList.toggle('tall', tall); // solo in questo caso il riquadro si può scorrere col dito
+  box.scrollTop = tall ? cur.offsetTop : Math.max(0, cur.offsetTop + cur.offsetHeight + peek - box.clientHeight + 4);
 }
 function fitTextLines() {
   const box = document.querySelector('.text-lines'); if (!box) return;
@@ -619,7 +622,7 @@ async function checkAnswer() {
     } catch (e) {
       checking = false;
       console.error('[Claude]', e);
-      selfAssess(q, user, 'Claude non ha risposto (' + (e.message || e) + '). Confronta tu:');
+      selfAssess(q, user, 'Claude non ha risposto (' + (e.message || e) + '). Confronta tu:', 'Claude non ha risposto: ' + (e.message || e));
     }
   } else {
     selfAssess(q, user, 'Non coincide con le mie versioni. Confronta e decidi tu:');
@@ -627,7 +630,7 @@ async function checkAnswer() {
 }
 
 // Senza Claude: mostra la versione di riferimento con le differenze e fa decidere a Giorgio
-function selfAssess(q, user, msg) {
+function selfAssess(q, user, msg, shortMsg) {
   checking = true; // in attesa del tuo giudizio: Invio non rimanda la risposta
   setButtons('self');
   fb('wait', msg);
@@ -636,7 +639,7 @@ function selfAssess(q, user, msg) {
     if (cur) cur.insertAdjacentHTML('beforeend', lineCorrectionHtml(q, user, null));
     scrollLinesToCurrent();
     if (document.body.classList.contains('fm')) {
-      fb('wait', `${aiEnabled() ? 'Claude non ha risposto' : 'Claude spento'} · com'era? <button class="btn small" onclick="selfVerdict('correct')">✓</button><button class="btn small" onclick="selfVerdict('understood')">≈</button><button class="btn small" onclick="selfVerdict('wrong')">✗</button>`);
+      fb('wait', `${esc(shortMsg || (aiEnabled() ? 'Claude non ha risposto' : 'Claude spento'))} · com'era? <button class="btn small" onclick="selfVerdict('correct')">✓</button><button class="btn small" onclick="selfVerdict('understood')">≈</button><button class="btn small" onclick="selfVerdict('wrong')">✗</button>`);
       return;
     }
   }
@@ -848,7 +851,8 @@ function nextLineInPlace() {
   const q = currentQ();
   document.querySelector('.text-lines').innerHTML = textLinesHtml(q.item, q.line);
   const a = document.getElementById('ans');
-  a.readOnly = false; a.value = ''; a.className = 'answer'; a.placeholder = 'Traduci solo la frase evidenziata…';
+  // il campo era già stato svuotato dopo la correzione: se c'è testo l'hai scritto per la nuova frase, resta
+  a.readOnly = false; a.className = 'answer'; a.placeholder = 'Traduci solo la frase evidenziata…';
   fb('', ''); document.getElementById('reveal').innerHTML = '';
   setButtons('start');
   updateRoundBar(); updateTotals(); updateFmHead();
@@ -888,7 +892,11 @@ function getKey() { return localStorage.getItem('ep_claude_key') || ''; }
 function aiEnabled() { return !!getKey() && localStorage.getItem('ep_frasi_ai') !== '0'; }
 
 async function callClaude(system, user, maxTokens) {
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+  const ctrl = new AbortController(); const tmo = setTimeout(() => ctrl.abort(), 25000);
+  let res;
+  try {
+    res = await fetch('https://api.anthropic.com/v1/messages', {
+    signal: ctrl.signal,
     method:'POST',
     headers:{
       'content-type':'application/json',
@@ -897,13 +905,21 @@ async function callClaude(system, user, maxTokens) {
       'anthropic-dangerous-direct-browser-access':'true'
     },
     body: JSON.stringify({ model: MODEL, max_tokens: maxTokens || 400, system, messages:[{ role:'user', content:user }] })
-  });
+    });
+  } catch (e) {
+    throw new Error(e.name === 'AbortError' ? 'tempo scaduto, rete lenta' : 'nessuna connessione');
+  } finally { clearTimeout(tmo); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const m = (data && data.error && data.error.message) || ('HTTP ' + res.status);
     throw new Error(res.status === 401 ? 'chiave non valida' : res.status === 400 && /credit/i.test(m) ? 'credito esaurito' : m);
   }
-  return (data.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+  const txt = (data.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+  if (!txt.trim()) {
+    console.warn('[Claude] risposta senza testo:', JSON.stringify({ stop: data.stop_reason, types: (data.content || []).map(c => c.type) }));
+    throw new Error('risposta vuota' + (data.stop_reason ? ' (' + data.stop_reason + ')' : ''));
+  }
+  return txt;
 }
 
 const JUDGE_SYSTEM = `You are a kind but precise English teacher. Your student is an Italian adult at B1-B2 level practising English.
@@ -1074,8 +1090,13 @@ function showSection(name, btn) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('sec-' + name).classList.add('active');
   if (btn) btn.classList.add('active');
-  if (name !== 'ex') document.body.classList.remove('fm');
-  else { const q = currentQ(); if (fmActive(q) && !answered) showItem(); }
+  const card = document.getElementById('card');
+  if (name !== 'ex') { document.body.classList.remove('fm'); card.style.top = ''; card.style.height = ''; }
+  else {
+    const q = currentQ();
+    if (fmActive(q) && !answered && !checking) showItem();
+    else if (fmActive(q)) { document.body.classList.add('fm'); layoutFM(); }
+  }
   if (name === 'err') renderErrors();
   if (name === 'set') updateAIBadge();
 }
@@ -1124,7 +1145,7 @@ window.__stableStr = function stable(v) {
   return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
 };
 
-console.log('[Version] English Practice · Frasi v1.23 · 14 dicembre 2026');
+console.log('[Version] English Practice · Frasi v1.24 · 14 dicembre 2026');
 if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) document.body.classList.add('no-speech');
 if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
 fillRules();
