@@ -74,6 +74,23 @@
                font-family:'Outfit',sans-serif; font-size:14px; font-weight:500; cursor:pointer; transition:all .15s; }
   .focus-btn:hover { background:#fdecef; }
   .focus-btn.active { background:#a03a52; border-color:#a03a52; color:#fff; font-weight:600; }
+  /* Schema della regola (tasti Focus): protasi e apodosi in colori diversi */
+  .schema { background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:10px 12px; margin:0 0 16px; font-size:14px; }
+  .schema .sc-legend { display:flex; gap:12px; flex-wrap:wrap; font-size:11px; color:var(--text3); margin-bottom:6px; }
+  .schema .sc-legend span { display:inline-flex; align-items:center; gap:5px; }
+  .schema .sc-legend i { width:10px; height:10px; border-radius:3px; display:inline-block; }
+  .schema .sc-line { margin:6px 0 0; line-height:1.9; }
+  .schema .sc-line:first-of-type { margin-top:0; }
+  .schema .sc-lbl { font-size:11px; font-weight:600; color:var(--text3); text-transform:uppercase; letter-spacing:.05em; margin-right:6px; }
+  .sc-p { background:#e6eefb; color:#2f5fa8; border:1px solid #b9cdee; border-radius:5px; padding:1px 7px; font-weight:600; white-space:nowrap; }
+  .sc-a { background:#fbf0de; color:#9a5b00; border:1px solid #efd3a3; border-radius:5px; padding:1px 7px; font-weight:600; white-space:nowrap; }
+  .sc-t { color:var(--text2); font-weight:500; margin:0 3px; }
+  .schema .sc-ex { display:block; font-size:13px; color:var(--text2); font-style:italic; line-height:1.4; margin:2px 0 2px; }
+  .sc-p, .sc-a { -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+  .schema .sc-lbl { display:block; }
+  .schema .sc-note { font-size:12px; color:var(--text3); margin-top:6px; }
+  @media (max-width:560px) { .sc-p, .sc-a { white-space:normal; } }
+  .nav-ver { font-family:'Outfit',sans-serif; font-size:11px; color:var(--text3); margin-left:6px; font-weight:400; }
   .q-main { font-family:'Lora',serif; font-size:26px; line-height:1.35; color:var(--text); margin-bottom:6px; }
   .q-sub { font-size:15px; color:var(--text2); margin-bottom:18px; }
   .gap { display:inline-block; min-width:70px; border-bottom:2px solid var(--accent); color:var(--accent); text-align:center; padding:0 4px; }
@@ -225,7 +242,7 @@
 <body>
 
 <nav>
-  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi</span>
+  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi<span class="nav-ver">v1.28</span></span>
   <div class="nav-tabs">
     <button class="tab-btn active" onclick="showSection('ex', this)">Esercizi</button>
     <button class="tab-btn" onclick="showSection('err', this)">Errori <span id="nav-err"></span></button>
@@ -307,14 +324,14 @@
   </div>
   <div class="set-card">
     <h3>Dati</h3>
-    <p>Contenuti: <code>frasi-data.js</code> (60 espressioni, 100 frasi di grammatica, 80 frasi del parlato, 15 testi, 200 frasi di focus: 40 per ognuna delle 5 strutture). Progressi ed errori: <code>ep_frasi_stats</code>, <code>ep_frasi_errors</code>, sincronizzati su Firebase nel documento <code>sync/giorgio_frasi</code>. Il giro in corso (<code>ep_frasi_session</code>) resta sul dispositivo.</p>
+    <p>Contenuti: <code>frasi-data.js</code> (60 espressioni, 100 frasi di grammatica, 80 frasi del parlato, 15 testi, 240 frasi di focus: 40 per ognuna delle 6 strutture). Progressi ed errori: <code>ep_frasi_stats</code>, <code>ep_frasi_errors</code>, sincronizzati su Firebase nel documento <code>sync/giorgio_frasi</code>. Il giro in corso (<code>ep_frasi_session</code>) resta sul dispositivo.</p>
     <p style="margin-top:8px;"><button class="link" onclick="resetStats()">Azzera i progressi delle frasi</button></p>
   </div>
 </div>
 
-<div class="app-footer">English Practice · Frasi · v1.27 · 14 dicembre 2026 · Ripasso errori: nessun tasto Focus evidenziato</div>
+<div class="app-footer">English Practice · Frasi · v1.28 · 15 dicembre 2026 · Schemi delle regole nei Focus, Mixed conditional, parole da aggiungere in verde nelle spiegazioni</div>
 
-<script src="frasi-data.js?v=1.25"></script>
+<script src="frasi-data.js?v=1.28"></script>
 <script>
 // ════════════════════════════════════════════════════════════
 //  STATO
@@ -372,6 +389,14 @@ function selectFocus(k) {
   document.getElementById('rule-select').style.display = 'none';
   renderFocusRow();
   newRound();
+}
+// Schema della regola mostrato prima di ogni frase di Focus
+function schemaHtml(f) {
+  if (!f || !f.schema) return '';
+  const seg = ([k, t]) => k === 'p' ? `<span class="sc-p">${esc(t)}</span>` : k === 'a' ? `<span class="sc-a">${esc(t)}</span>` : `<span class="sc-t">${esc(t)}</span>`;
+  const leg = f.legend ? `<div class="sc-legend"><span><i style="background:#b9cdee"></i>${esc(f.legend.p)}</span><span><i style="background:#efd3a3"></i>${esc(f.legend.a)}</span></div>` : '';
+  const lines = f.schema.map(l => `<div class="sc-line">${l.lbl ? `<span class="sc-lbl">${esc(l.lbl)}</span>` : ''}${l.s.map(seg).join(' ')}${l.ex ? `<span class="sc-ex">${esc(l.ex)}</span>` : ''}</div>`).join('');
+  return `<div class="schema">${leg}${lines}${f.note ? `<div class="sc-note">${esc(f.note)}</div>` : ''}</div>`;
 }
 function itemDone(id) { const s = stats[id]; return s && s.ok > 0; }
 function textDone(t) { return t.lines.every((_, i) => itemDone(t.id + '#' + i)); }
@@ -468,7 +493,7 @@ function showItem() {
   } else if (q.t === 'focus') {
     const f = FRASI_FOCUS_INFO[it.focus];
     label = label.replace(`>${TYPE_NAME.focus}<`, `>Focus · ${esc(f.short)}<`);
-    body = `<div class="q-main">${esc(q.it)}</div><div class="q-sub">Traduci in inglese usando: <strong>${esc(f.name)}</strong></div>`;
+    body = schemaHtml(f) + `<div class="q-main">${esc(q.it)}</div><div class="q-sub">Traduci in inglese usando: <strong>${esc(f.name)}</strong></div>`;
   } else {
     if (it.cat) label += `<span>${esc(it.cat)}</span>`;
     body = `<div class="q-main">${esc(q.it)}</div><div class="q-sub">Traduci in inglese</div>`;
@@ -756,8 +781,9 @@ function lineCorrectionHtml(q, user, r) {
   let h = `<div class="tl-your v-${v || 'none'}">${mk ? `<span class="mk">${mk}</span>` : ''}${d.a}</div>`;
   h += `<div class="tl-fix"><span class="mk">✓</span>${d.b}</div>`;
   if (norm(target) !== norm(q.en[0]) && !q.en.some(e => norm(e) === norm(target))) h += `<div class="tl-ref">Versione del testo: ${esc(q.en[0])}</div>`;
-  if (r && r.errs && r.errs.length) h += errsHtml(r.errs);
-  else if (r && r.explanation) h += `<div class="tl-why">${esc(r.explanation)}</div>`;
+  const add = addedWords(user, target);
+  if (r && r.errs && r.errs.length) h += errsHtml(r.errs, add);
+  else if (r && r.explanation) h += `<div class="tl-why">${markAdded(r.explanation, add)}</div>`;
   return h;
 }
 
@@ -801,12 +827,13 @@ function finish(q, user, r) {
   fb(r.verdict === 'minor' ? 'minor' : und ? 'understood' : ok ? 'correct' : 'wrong', (msgs[r.verdict] || (ok ? 'Giusta! ✓' : 'Sbagliata ✗')) + (r.verdict !== 'correct' ? scoreHtml(r) : ''));
   const cls = r.verdict === 'minor' ? 'mi' : und ? 'un' : ok ? 'ok' : 'ko';
   let html = '';
+  const add = r.verdict !== 'correct' ? addedWords(user, q.t === 'gram' ? q.en[0] : bestTarget(q, user, r)) : null;
   if (r.verdict !== 'correct' && q.t !== 'gram') {
     const d = wordDiff(user, bestTarget(q, user, r));
     html += `<span class="lbl">La tua risposta</span><div>${d.a}</div><span class="lbl">Versione corretta</span><div class="en">${d.b}</div>`;
   }
-  if (r.errs && r.errs.length) html += `<span class="lbl">Errori, dal più grave</span>${errsHtml(r.errs)}`;
-  if (r.explanation) html += `<span class="lbl">${ok ? 'Nota' : 'In breve'}</span><div class="why">${esc(r.explanation)}</div>`;
+  if (r.errs && r.errs.length) html += `<span class="lbl">Errori, dal più grave</span>${errsHtml(r.errs, add)}`;
+  if (r.explanation) html += `<span class="lbl">${ok ? 'Nota' : 'In breve'}</span><div class="why">${markAdded(r.explanation, add)}</div>`;
   if (q.t === 'gram' && q.item.why && (!ok || !r.explanation)) html += `<span class="lbl">Regola</span><div class="why">${esc(q.item.why)}</div>`;
   if (q.t === 'idiom' && q.item.note) html += `<span class="lbl">Uso</span><div class="why">${esc(q.item.note)}</div>`;
   if (q.t === 'focus' && (!ok || !r.explanation)) html += `<span class="lbl">Regola</span><div class="why">${esc(FRASI_FOCUS_INFO[q.item.focus].rule)}</div>`;
@@ -999,7 +1026,7 @@ List every real error, each with a type and a severity:
 verdict follows from the worst error: no errors = 'correct'; only 'lieve' errors = 'minor'; worst is 'media' = 'understood'; any 'grave' = 'wrong'.
 For gap-fill exercises judge only the word(s) the student wrote for the gap, within the full sentence.
 Reply ONLY with a JSON object, no other text:
-{"verdict":"correct"|"minor"|"understood"|"wrong","corrected":"the student's answer corrected with as few changes as possible (same as the answer if already correct)","errors":[{"type":"grammatica"|"lessico"|"ortografia","severity":"lieve"|"media"|"grave","what":"IN ITALIAN, max 15 words: the wrong words -> the right ones and why"}],"explanation":"IN ITALIAN, max 2 short sentences: overall comment for a beginner (if understood, say the message would be understood in conversation); empty string if correct"}
+{"verdict":"correct"|"minor"|"understood"|"wrong","corrected":"the student's answer corrected with as few changes as possible (same as the answer if already correct)","errors":[{"type":"grammatica"|"lessico"|"ortografia","severity":"lieve"|"media"|"grave","what":"IN ITALIAN, max 15 words: the wrong words -> the right ones and why; write every English word in single quotes, e.g. 'go' -> 'went'"}],"explanation":"IN ITALIAN, max 2 short sentences: overall comment for a beginner (if understood, say the message would be understood in conversation); empty string if correct"}
 errors is [] when the answer is correct. Do not use code fences. Inside the JSON strings use single quotes, never double quotes.`;
 
 async function askClaude(q, user) {
@@ -1052,10 +1079,33 @@ function scoreOf(errs, v) {
   if (!errs.length) return v === 'correct' ? 10 : v === 'minor' ? 9 : v === 'understood' ? 6 : 3;
   return Math.max(0, 10 - errs.reduce((n, e) => n + SEV_W[e.sev], 0));
 }
-function errsHtml(errs) {
+function errsHtml(errs, added) {
   if (!errs || !errs.length) return '';
   return '<ul class="errs">' + errs.map(e =>
-    `<li><span class="sev sev-${e.sev}">${SEV_LABEL[e.sev]}</span>${e.type ? `<span class="etype">${esc(e.type)}</span>` : ''}<span>${esc(e.what)}</span></li>`).join('') + '</ul>';
+    `<li><span class="sev sev-${e.sev}">${SEV_LABEL[e.sev]}</span>${e.type ? `<span class="etype">${esc(e.type)}</span>` : ''}<span>${markAdded(e.what, added)}</span></li>`).join('') + '</ul>';
+}
+// Parole che nella versione corretta vanno aggiunte o cambiate (quelle in verde)
+function addedWords(user, target) {
+  const A = new Set(user.trim().split(/\s+/).map(norm));
+  const out = new Set();
+  target.trim().split(/\s+/).forEach(w => {
+    const c = w.replace(/^[^A-Za-z0-9']+|[^A-Za-z0-9']+$/g, '').replace(/[’‘]/g, "'");
+    if (c && !A.has(norm(w))) out.add(c.toLowerCase());
+  });
+  return out;
+}
+// Nella spiegazione evidenzia in verde le stesse parole (quelle corte solo se tra apici, per non colorare l'italiano)
+function markAdded(text, added) {
+  const h = esc(text);
+  if (!added || !added.size) return h;
+  const rx = w => esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const words = [...added].sort((a, b) => b.length - a.length);
+  const long = words.filter(w => w.length >= 3).map(rx), short = words.filter(w => w.length < 3).map(rx);
+  const alt = [];
+  if (long.length) alt.push(`(?<![A-Za-z0-9])(?:${long.join('|')})(?![A-Za-z0-9])`);
+  if (short.length) alt.push(`(?<=&#39;|‘|«)(?:${short.join('|')})(?=&#39;|’|»)`);
+  // Un solo passaggio sul testo: ogni parola viene colorata una volta sola
+  return h.replace(new RegExp(alt.join('|'), 'gi'), m => `<span class="dplus">${m}</span>`);
 }
 function scoreHtml(r) { return r && r.source === 'ai' && r.score != null ? `<span class="score">voto ${r.score}/10</span>` : ''; }
 
@@ -1156,7 +1206,7 @@ function renderErrors() {
           <div class="err-it" style="margin-top:6px">${esc(e.it)}</div>
           ${e.your ? `<div class="err-your">${esc(e.your)}</div>` : ''}
           <div class="err-ref">${esc(e.fix && norm(e.fix) !== norm(e.ref) ? e.fix + '  ·  ' + e.ref : e.ref)}</div>
-          ${e.errs && e.errs.length ? errsHtml(e.errs) : e.why ? `<div class="err-why">${esc(e.why)}</div>` : ''}
+          ${e.errs && e.errs.length ? errsHtml(e.errs, e.your && (e.fix || e.ref) ? addedWords(e.your, e.fix || e.ref) : null) : e.why ? `<div class="err-why">${esc(e.why)}</div>` : ''}
         </div>
         <div style="text-align:right">
           <div class="err-meta">${e.score != null ? 'voto ' + e.score + '/10 · ' : ''}${e.count}× · ${new Date(e.ts).toLocaleDateString('it-IT')}</div>
@@ -1240,7 +1290,7 @@ window.__stableStr = function stable(v) {
   return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
 };
 
-console.log('[Version] English Practice · Frasi v1.27 · 14 dicembre 2026');
+console.log('[Version] English Practice · Frasi v1.28 · 15 dicembre 2026');
 if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) document.body.classList.add('no-speech');
 if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
 fillRules();

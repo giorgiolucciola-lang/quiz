@@ -423,15 +423,52 @@ const FRASI_TEXTS = [
 // e forme (affermative, negative, domande) sempre diversi.
 const FRASI_FOCUS_INFO = {
   c3:  { name:"Terzo condizionale", short:"3° condizionale", en:"the third conditional (if + past perfect, would have + past participle)",
-         rule:"Ipotesi sul passato, ormai impossibile: IF + had + participio → WOULD HAVE + participio. Es.: If I had known, I would have come." },
+         rule:"Ipotesi sul passato, ormai impossibile: IF + had + participio → WOULD HAVE + participio. Es.: If I had known, I would have come.",
+         legend:{ p:"Protasi · la condizione", a:"Apodosi · la conseguenza" },
+         schema:[
+           { s:[["p","IF + Soggetto + HAD + Participio"],["","→"],["a","Soggetto + WOULD + HAVE + Participio"]], ex:"If I had known, I would have come." }
+         ], note:"Le due parti si possono invertire: I would have come if I had known (senza virgola)." },
   c2:  { name:"Secondo condizionale", short:"2° condizionale", en:"the second conditional (if + past simple, would + base verb)",
-         rule:"Ipotesi sul presente o sul futuro, poco probabile o irreale: IF + past simple → WOULD + verbo. Dopo IF mai 'would'; con I/he/she si può usare WERE." },
+         rule:"Ipotesi sul presente o sul futuro, poco probabile o irreale: IF + past simple → WOULD + verbo. Dopo IF mai 'would'; con I/he/she si può usare WERE.",
+         legend:{ p:"Protasi · la condizione", a:"Apodosi · la conseguenza" },
+         schema:[
+           { s:[["p","IF + Soggetto + Past simple"],["","→"],["a","Soggetto + WOULD + Verbo base"]], ex:"If I had more time, I would travel." },
+           { s:[["p","IF + Soggetto + WERE"],["","→"],["a","Soggetto + WOULD + Verbo base"]], ex:"If I were you, I would rest." }
+         ], note:"Dopo IF mai WOULD. Le due parti si possono invertire." },
+  mix: { name:"Mixed conditional", short:"Mixed conditional", en:"the mixed conditional (if + past perfect, would + base verb for a present result; or if + past simple, would have + past participle for a past result)",
+         rule:"Mescola 2° e 3° condizionale. Passato → presente: IF + had + participio → WOULD + verbo (+ now). Presente → passato: IF + past simple → WOULD HAVE + participio.",
+         legend:{ p:"Protasi · la condizione", a:"Apodosi · la conseguenza" },
+         schema:[
+           { lbl:"Passato → presente", s:[["p","IF + Soggetto + HAD + Participio"],["","→"],["a","Soggetto + WOULD + Verbo base (+ now)"]], ex:"If I had studied medicine, I would be a doctor now." },
+           { lbl:"Presente → passato", s:[["p","IF + Soggetto + Past simple"],["","→"],["a","Soggetto + WOULD + HAVE + Participio"]], ex:"If I spoke English, I would have understood the film." }
+         ], note:"Guarda il tempo di ogni metà: «se avessi…» = HAD + participio, «se fossi / sapessi…» (vero ancora oggi) = past simple; «adesso sarei» = WOULD + verbo, «sarei stato / avrei fatto» = WOULD HAVE + participio." },
   fip: { name:"Future in the past", short:"Future in the past", en:"the future in the past (would, was/were going to, was/were about to, was/were supposed to)",
-         rule:"Un futuro visto dal passato: WOULD (sapevo che avresti capito), WAS GOING TO (avevo intenzione di), WAS ABOUT TO (stavo per), WAS SUPPOSED TO (doveva succedere, ma...)." },
+         rule:"Un futuro visto dal passato: WOULD (sapevo che avresti capito), WAS GOING TO (avevo intenzione di), WAS ABOUT TO (stavo per), WAS SUPPOSED TO (doveva succedere, ma...).",
+         legend:{ p:"Il punto di vista nel passato", a:"Il futuro visto da lì" },
+         schema:[
+           { s:[["p","Soggetto + verbo al passato (knew, said, thought…)"],["","→"],["a","(that) + Soggetto + WOULD + Verbo base"]], ex:"I knew you would understand." },
+           { lbl:"avevo intenzione di", s:[["","Soggetto +"],["a","WAS / WERE GOING TO + Verbo base"]], ex:"I was going to call you." },
+           { lbl:"stavo per", s:[["","Soggetto +"],["a","WAS / WERE ABOUT TO + Verbo base"]], ex:"We were about to leave." },
+           { lbl:"doveva (ma…)", s:[["","Soggetto +"],["a","WAS / WERE SUPPOSED TO + Verbo base"]], ex:"The train was supposed to arrive at six." }
+         ] },
   caus:{ name:"Struttura causativa", short:"Causativa", en:"causative structures (have/get something done, have someone do, get someone to do, make someone do, let someone do)",
-         rule:"Far fare: HAVE/GET + cosa + participio (I had my hair cut); HAVE + persona + verbo; GET + persona + TO + verbo; MAKE + persona + verbo (obbligare); LET + persona + verbo (permettere)." },
+         rule:"Far fare: HAVE/GET + cosa + participio (I had my hair cut); HAVE + persona + verbo; GET + persona + TO + verbo; MAKE + persona + verbo (obbligare); LET + persona + verbo (permettere).",
+         legend:{ p:"Il verbo che «fa fare»", a:"Chi o cosa + l'azione" },
+         schema:[
+           { lbl:"farsi fare qualcosa", s:[["","Soggetto +"],["p","HAVE / GET"],["a","+ Cosa + Participio"]], ex:"I had my hair cut." },
+           { lbl:"far fare a qualcuno", s:[["","Soggetto +"],["p","HAVE"],["a","+ Persona + Verbo base"]], ex:"I had the mechanic check the brakes." },
+           { lbl:"convincere qualcuno a", s:[["","Soggetto +"],["p","GET"],["a","+ Persona + TO + Verbo base"]], ex:"I got my son to tidy his room." },
+           { lbl:"obbligare", s:[["","Soggetto +"],["p","MAKE"],["a","+ Persona + Verbo base"]], ex:"She made me wait." },
+           { lbl:"lasciar fare", s:[["","Soggetto +"],["p","LET"],["a","+ Persona + Verbo base"]], ex:"Let me help you." }
+         ] },
   mod: { name:"I modali", short:"Modali", en:"modal verbs (can, could, may, might, must, have to, should, needn't, be able to, and modal + have + past participle)",
-         rule:"MUST/HAVE TO = obbligo · MUSTN'T = divieto · DON'T HAVE TO/NEEDN'T = non serve · SHOULD = consiglio · CAN/COULD/BE ABLE TO = capacità · MAY/MIGHT/COULD = possibilità · MUST/CAN'T + have + participio = deduzione sul passato · SHOULD/COULD HAVE = 'avresti dovuto/potuto'." }
+         rule:"MUST/HAVE TO = obbligo · MUSTN'T = divieto · DON'T HAVE TO/NEEDN'T = non serve · SHOULD = consiglio · CAN/COULD/BE ABLE TO = capacità · MAY/MIGHT/COULD = possibilità · MUST/CAN'T + have + participio = deduzione sul passato · SHOULD/COULD HAVE = 'avresti dovuto/potuto'.",
+         legend:{ p:"Il modale", a:"Il verbo" },
+         schema:[
+           { lbl:"presente / futuro", s:[["","Soggetto +"],["p","CAN · COULD · MAY · MIGHT · MUST · SHOULD"],["a","+ Verbo base"]], ex:"You should rest. (mai TO dopo il modale)" },
+           { lbl:"obbligo · non serve", s:[["","Soggetto +"],["p","HAVE TO · DON'T HAVE TO · NEEDN'T"],["a","+ Verbo base"]], ex:"I have to work. · You don't have to come." },
+           { lbl:"sul passato", s:[["","Soggetto +"],["p","MUST · CAN'T · SHOULD · COULD + HAVE"],["a","+ Participio"]], ex:"He must have forgotten. · You should have told me." }
+         ] }
 };
 
 const FRASI_FOCUS = [
@@ -519,6 +556,47 @@ const FRASI_FOCUS = [
   { id:"c2_39", focus:"c2", it:"Mi aiuteresti se ne avessi bisogno?", en:["Would you help me if I needed it?","Would you help me if I needed help?"] },
   { id:"c2_40", focus:"c2", it:"Se i prezzi scendessero, viaggeremmo di più.", en:["If prices went down, we would travel more.","If prices fell, we would travel more."] },
 
+  // ── Mixed conditional ──
+  { id:"mx_01", focus:"mix", it:"Se avessi studiato medicina, adesso sarei un medico.", en:["If I had studied medicine, I would be a doctor now.","If I'd studied medicine, I'd be a doctor now."] },
+  { id:"mx_02", focus:"mix", it:"Se non avessi perso il treno, adesso sarei a casa.", en:["If I hadn't missed the train, I would be at home now.","If I hadn't missed the train, I'd be home now."] },
+  { id:"mx_03", focus:"mix", it:"Se avessimo comprato quella casa, adesso vivremmo al mare.", en:["If we had bought that house, we would live by the sea now.","If we had bought that house, we would be living by the sea now."] },
+  { id:"mx_04", focus:"mix", it:"Se avessi dormito di più, oggi non sarei così stanco.", en:["If I had slept more, I wouldn't be so tired today.","If I'd slept more, I wouldn't be so tired today."] },
+  { id:"mx_05", focus:"mix", it:"Se lei avesse accettato quel lavoro, adesso vivrebbe a Londra.", en:["If she had accepted that job, she would live in London now.","If she had taken that job, she would be living in London now."] },
+  { id:"mx_06", focus:"mix", it:"Se avessi preso l'ombrello, adesso non sarei bagnato.", en:["If I had taken my umbrella, I wouldn't be wet now.","If I'd brought my umbrella, I wouldn't be wet now."] },
+  { id:"mx_07", focus:"mix", it:"Se non avessi mangiato tutta quella torta, adesso non avrei mal di pancia.", en:["If I hadn't eaten all that cake, I wouldn't have a stomach ache now.","If I hadn't eaten all that cake, I wouldn't have stomach ache now."] },
+  { id:"mx_08", focus:"mix", it:"Se avessimo prenotato il tavolo, adesso saremmo già seduti.", en:["If we had booked a table, we would already be sitting down now.","If we had booked a table, we would be sitting down already."] },
+  { id:"mx_09", focus:"mix", it:"Se avessi imparato l'inglese da piccolo, adesso lo parlerei bene.", en:["If I had learned English as a child, I would speak it well now.","If I'd learnt English as a child, I would speak it well now."] },
+  { id:"mx_10", focus:"mix", it:"Se mio padre non avesse venduto il negozio, adesso ci lavorerei io.", en:["If my father hadn't sold the shop, I would work there now.","If my father hadn't sold the shop, I would be working there now."] },
+  { id:"mx_11", focus:"mix", it:"Se avessi messo la crema solare, adesso non saresti tutto rosso.", en:["If you had put on sun cream, you wouldn't be all red now.","If you'd put on sunscreen, you wouldn't be so red now."] },
+  { id:"mx_12", focus:"mix", it:"Se avessimo fatto benzina ieri, adesso non saremmo fermi qui.", en:["If we had got petrol yesterday, we wouldn't be stuck here now.","If we had filled up yesterday, we wouldn't be stuck here now."] },
+  { id:"mx_13", focus:"mix", it:"Se avessi risparmiato di più, adesso potrei comprare una macchina nuova.", en:["If I had saved more, I could buy a new car now.","If I had saved more money, I would be able to buy a new car now."] },
+  { id:"mx_14", focus:"mix", it:"Se non avesse smesso di fumare, adesso non starebbe così bene.", en:["If he hadn't stopped smoking, he wouldn't be so healthy now.","If he hadn't quit smoking, he wouldn't feel so good now."] },
+  { id:"mx_15", focus:"mix", it:"Se avessi seguito il tuo consiglio, adesso non avrei questo problema.", en:["If I had followed your advice, I wouldn't have this problem now.","If I'd taken your advice, I wouldn't have this problem now."] },
+  { id:"mx_16", focus:"mix", it:"Se avessero piantato gli alberi l'anno scorso, adesso avremmo un po' d'ombra.", en:["If they had planted the trees last year, we would have some shade now."] },
+  { id:"mx_17", focus:"mix", it:"Se non ci fossimo trasferiti a Formia, adesso non conosceremmo questi amici.", en:["If we hadn't moved to Formia, we wouldn't know these friends now.","If we hadn't moved to Formia, we wouldn't know these people now."] },
+  { id:"mx_18", focus:"mix", it:"Se avessi caricato il telefono, adesso potrei chiamare un taxi.", en:["If I had charged my phone, I could call a taxi now.","If I'd charged my phone, I would be able to call a taxi now."] },
+  { id:"mx_19", focus:"mix", it:"Se avessi finito il lavoro ieri, oggi sarei libero.", en:["If I had finished the work yesterday, I would be free today.","If I'd finished the job yesterday, I'd be free today."] },
+  { id:"mx_20", focus:"mix", it:"Se non avessi rotto gli occhiali, adesso riuscirei a leggere il menù.", en:["If I hadn't broken my glasses, I could read the menu now.","If I hadn't broken my glasses, I would be able to read the menu now."] },
+  { id:"mx_21", focus:"mix", it:"Se avessimo preso l'autostrada, adesso saremmo già arrivati.", en:["If we had taken the motorway, we would be there already.","If we had taken the highway, we would already be there now."] },
+  { id:"mx_22", focus:"mix", it:"Se lui avesse sposato Anna, adesso avrebbe tre figli.", en:["If he had married Anna, he would have three children now.","If he had married Anna, he would have three kids now."] },
+  { id:"mx_23", focus:"mix", it:"Se avessi chiuso la finestra, adesso la casa non sarebbe fredda.", en:["If I had closed the window, the house wouldn't be cold now.","If I'd shut the window, the house wouldn't be cold now."] },
+  { id:"mx_24", focus:"mix", it:"Se non avessi bevuto tre caffè, adesso riuscirei a dormire.", en:["If I hadn't drunk three coffees, I could sleep now.","If I hadn't had three coffees, I would be able to sleep now."] },
+  { id:"mx_25", focus:"mix", it:"Sarei più rilassato adesso se avessi preso qualche giorno di ferie.", en:["I would be more relaxed now if I had taken a few days off.","I'd be more relaxed now if I'd taken a few days off."] },
+  { id:"mx_26", focus:"mix", it:"Adesso saremmo ricchi se avessimo comprato quelle azioni.", en:["We would be rich now if we had bought those shares.","We'd be rich now if we had bought those stocks."] },
+  { id:"mx_27", focus:"mix", it:"Se fossi più alto, sarei entrato nella squadra di basket.", en:["If I were taller, I would have got into the basketball team.","If I was taller, I would have made the basketball team."] },
+  { id:"mx_28", focus:"mix", it:"Se parlassi bene l'inglese, avrei capito tutto il film.", en:["If I spoke English well, I would have understood the whole film.","If I spoke good English, I would have understood the whole movie."] },
+  { id:"mx_29", focus:"mix", it:"Se non avessi paura di volare, sarei venuto in America con voi.", en:["If I weren't afraid of flying, I would have come to America with you.","If I wasn't scared of flying, I would have come to America with you."] },
+  { id:"mx_30", focus:"mix", it:"Se lei fosse più paziente, non avrebbe litigato con il capo.", en:["If she were more patient, she wouldn't have argued with her boss.","If she was more patient, she wouldn't have argued with the boss."] },
+  { id:"mx_31", focus:"mix", it:"Se sapessi cucinare, avrei preparato io la cena ieri sera.", en:["If I could cook, I would have made dinner last night.","If I knew how to cook, I would have cooked dinner last night."] },
+  { id:"mx_32", focus:"mix", it:"Se non fosse così timido, le avrebbe chiesto di uscire.", en:["If he weren't so shy, he would have asked her out.","If he wasn't so shy, he would have asked her out."] },
+  { id:"mx_33", focus:"mix", it:"Se avessimo una macchina più grande, avremmo portato anche il cane.", en:["If we had a bigger car, we would have brought the dog too.","If we had a bigger car, we would have taken the dog as well."] },
+  { id:"mx_34", focus:"mix", it:"Se abitassi più vicino, sarei passato a trovarti ieri.", en:["If I lived closer, I would have come to see you yesterday.","If I lived nearer, I would have dropped by yesterday."] },
+  { id:"mx_35", focus:"mix", it:"Se non fossi allergico ai gatti, avrei adottato quel gattino.", en:["If I weren't allergic to cats, I would have adopted that kitten.","If I wasn't allergic to cats, I would have taken that kitten."] },
+  { id:"mx_36", focus:"mix", it:"Se fossi un tipo organizzato, non avresti dimenticato il passaporto.", en:["If you were an organised person, you wouldn't have forgotten your passport.","If you were more organized, you wouldn't have forgotten your passport."] },
+  { id:"mx_37", focus:"mix", it:"Se mi piacesse il pesce, avrei ordinato la grigliata di mare.", en:["If I liked fish, I would have ordered the mixed grilled seafood.","If I liked fish, I would have ordered the grilled seafood."] },
+  { id:"mx_38", focus:"mix", it:"Se il mio capo fosse più gentile, non mi sarei licenziato.", en:["If my boss were nicer, I wouldn't have quit.","If my boss was kinder, I wouldn't have resigned."] },
+  { id:"mx_39", focus:"mix", it:"Avresti vinto la gara se fossi più allenato.", en:["You would have won the race if you were fitter.","You would have won the race if you were better trained."] },
+  { id:"mx_40", focus:"mix", it:"Se non dovessi lavorare domani, sarei rimasto alla festa.", en:["If I didn't have to work tomorrow, I would have stayed at the party.","If I didn't have to work tomorrow, I'd have stayed at the party."] },
   // ── Future in the past ──
   { id:"fp_01", focus:"fip", it:"Sapevo che avresti capito.", en:["I knew you would understand.","I knew you'd understand."] },
   { id:"fp_02", focus:"fip", it:"Ha detto che sarebbe arrivato alle otto.", en:["He said he would arrive at eight.","He said he would be here at eight."] },
