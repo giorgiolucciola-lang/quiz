@@ -90,6 +90,8 @@
   .schema .sc-lbl { display:block; }
   .schema .sc-note { font-size:12px; color:var(--text3); margin-top:6px; }
   @media (max-width:560px) { .sc-p, .sc-a { white-space:normal; } }
+  .cl-p { background:#eef3fc; border-bottom:3px solid #8fb0e3; border-radius:3px; padding:0 3px; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+  .cl-a { background:#fdf6ea; border-bottom:3px solid #e3b866; border-radius:3px; padding:0 3px; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
   .nav-ver { font-family:'Outfit',sans-serif; font-size:11px; color:var(--text3); margin-left:6px; font-weight:400; }
   .q-main { font-family:'Lora',serif; font-size:26px; line-height:1.35; color:var(--text); margin-bottom:6px; }
   .q-sub { font-size:15px; color:var(--text2); margin-bottom:18px; }
@@ -242,7 +244,7 @@
 <body>
 
 <nav>
-  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi<span class="nav-ver">v1.28</span></span>
+  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi<span class="nav-ver">v1.29</span></span>
   <div class="nav-tabs">
     <button class="tab-btn active" onclick="showSection('ex', this)">Esercizi</button>
     <button class="tab-btn" onclick="showSection('err', this)">Errori <span id="nav-err"></span></button>
@@ -329,7 +331,7 @@
   </div>
 </div>
 
-<div class="app-footer">English Practice · Frasi · v1.28 · 15 dicembre 2026 · Schemi delle regole nei Focus, Mixed conditional, parole da aggiungere in verde nelle spiegazioni</div>
+<div class="app-footer">English Practice · Frasi · v1.29 · 15 dicembre 2026 · Correzione di Claude senza ragionamento (niente risposte vuote), regola sempre visibile, protasi e apodosi colorate nelle risposte</div>
 
 <script src="frasi-data.js?v=1.28"></script>
 <script>
@@ -729,21 +731,28 @@ function selfAssess(q, user, msg, shortMsg) {
     }
   }
   const refWords = new Set(norm(q.en[0]).split(' '));
-  const diff = esc(user).split(/(\s+)/).map(w => {
-    const n = norm(w.replace(/&#39;/g, "'"));
-    return n && !n.split(' ').every(x => refWords.has(x)) ? `<span class="diff-x">${w}</span>` : w;
-  }).join('');
+  const rawU = user.trim().split(/\s+/);
+  const toks = rawU.map(w => { const n = norm(w); return n && !n.split(' ').every(x => refWords.has(x)) ? `<span class="diff-x">${esc(w)}</span>` : esc(w); });
+  const diff = isCondFocus(q) ? clauseHtml(toks, rawU) : toks.join(' ');
   document.getElementById('reveal').innerHTML = `
     <div class="reveal neutral">
       <span class="lbl">La tua risposta</span><div>${diff}</div>
-      <span class="lbl">La mia versione</span><div class="row-audio"><span class="en">${esc(fullEnglish(q))}</span>${audioBtn()}</div>
+      <span class="lbl">La mia versione</span><div class="row-audio"><span class="en">${plainClauseHtml(q, fullEnglish(q))}</span>${audioBtn()}</div>
       ${altHtml(q)}
+      ${ruleHtml(q)}
       <div class="self-btns">
         <button class="btn small" onclick="selfVerdict('correct')">✓ Era giusta</button>
         <button class="btn small" onclick="selfVerdict('understood')">≈ Sbagliata ma comprensibile</button>
         <button class="btn small" onclick="selfVerdict('wrong')">✗ Era sbagliata</button>
       </div>
     </div>`;
+}
+// La regola dell'esercizio: compare anche quando Claude non risponde
+function ruleHtml(q) {
+  if (q.t === 'focus') return `<span class="lbl">Regola</span><div class="why">${esc(FRASI_FOCUS_INFO[q.item.focus].rule)}</div>`;
+  if (q.t === 'gram' && q.item.why) return `<span class="lbl">Regola</span><div class="why">${esc(q.item.why)}</div>`;
+  if (q.t === 'idiom' && q.item.note) return `<span class="lbl">Uso</span><div class="why">${esc(q.item.note)}</div>`;
+  return '';
 }
 function selfVerdict(v) {
   const q = currentQ(); const user = document.getElementById('ans').value.trim();
@@ -764,7 +773,42 @@ function wordDiff(a, b) {
     else if (j < m && (i >= n || L[i][j + 1] >= L[i + 1][j])) { ub.push(`<span class="dplus">${esc(B[j])}</span>`); j++; }
     else { ua.push(`<span class="dx">${esc(A[i])}</span>`); i++; }
   }
-  return { a: ua.join(' '), b: ub.join(' ') };
+  return { a: ua.join(' '), b: ub.join(' '), ua, ub, A, B };
+}
+// ── Protasi (condizione, azzurro) e apodosi (conseguenza, ocra) nelle frasi con IF
+function isCondFocus(q) { return q && q.t === 'focus' && ['c2','c3','mix'].includes(q.item.focus); }
+// Restituisce l'indice della prima parola della protasi e della prima parola dopo di essa
+function ifSplit(raw) {
+  const w = raw.map(x => norm(x));
+  const i = w.findIndex(x => x === 'if' || x.startsWith('if '));
+  if (i < 0) return null;
+  if (i > 0) return { p0:i, p1:raw.length };            // conseguenza prima, poi IF...
+  let j = raw.findIndex((x, k) => k > i && /,$/.test(x));
+  if (j >= 0) return { p0:0, p1:j + 1 };               // IF ... , conseguenza
+  const mod = /^(would|wouldn't|could|couldn't|might)$/i;
+  let m = raw.findIndex((x, k) => k > i + 1 && mod.test(x.replace(/[’‘]/g, "'")));
+  if (m > i + 1) return { p0:0, p1:m - 1 };            // senza virgola: la conseguenza parte dal soggetto
+  const d = raw.map((x, k) => /'d$/i.test(x.replace(/[’‘]/g, "'")) && k > i ? k : -1).filter(k => k > 0);
+  if (d.length) return { p0:0, p1:d[d.length - 1] };
+  return null;
+}
+function clauseHtml(htmlTokens, raw) {
+  const sp = ifSplit(raw);
+  if (!sp) return htmlTokens.join(' ');
+  const seg = (a, b, cls) => a < b ? `<span class="${cls}">${htmlTokens.slice(a, b).join(' ')}</span>` : '';
+  return sp.p0 > 0 ? seg(0, sp.p0, 'cl-a') + ' ' + seg(sp.p0, htmlTokens.length, 'cl-p')
+                   : seg(0, sp.p1, 'cl-p') + ' ' + seg(sp.p1, htmlTokens.length, 'cl-a');
+}
+// La tua risposta e la correzione, con i colori di protasi e apodosi se è un esercizio sui condizionali
+function diffHtml(q, user, target) {
+  const d = wordDiff(user, target);
+  if (!isCondFocus(q)) return d;
+  return { ...d, a: clauseHtml(d.ua, d.A), b: clauseHtml(d.ub, d.B) };
+}
+function plainClauseHtml(q, text) {
+  if (!isCondFocus(q)) return esc(text);
+  const raw = text.trim().split(/\s+/);
+  return clauseHtml(raw.map(esc), raw);
 }
 // La versione più vicina a quella scritta: quella corretta da Claude, altrimenti la versione più simile tra le mie
 function bestTarget(q, user, r) {
@@ -829,7 +873,7 @@ function finish(q, user, r) {
   let html = '';
   const add = r.verdict !== 'correct' ? addedWords(user, q.t === 'gram' ? q.en[0] : bestTarget(q, user, r)) : null;
   if (r.verdict !== 'correct' && q.t !== 'gram') {
-    const d = wordDiff(user, bestTarget(q, user, r));
+    const d = diffHtml(q, user, bestTarget(q, user, r));
     html += `<span class="lbl">La tua risposta</span><div>${d.a}</div><span class="lbl">Versione corretta</span><div class="en">${d.b}</div>`;
   }
   if (r.errs && r.errs.length) html += `<span class="lbl">Errori, dal più grave</span>${errsHtml(r.errs, add)}`;
@@ -837,7 +881,8 @@ function finish(q, user, r) {
   if (q.t === 'gram' && q.item.why && (!ok || !r.explanation)) html += `<span class="lbl">Regola</span><div class="why">${esc(q.item.why)}</div>`;
   if (q.t === 'idiom' && q.item.note) html += `<span class="lbl">Uso</span><div class="why">${esc(q.item.note)}</div>`;
   if (q.t === 'focus' && (!ok || !r.explanation)) html += `<span class="lbl">Regola</span><div class="why">${esc(FRASI_FOCUS_INFO[q.item.focus].rule)}</div>`;
-  html += `<span class="lbl">${ok ? 'La mia versione' : 'Risposta giusta'}</span><div class="row-audio"><span class="en">${esc(fullEnglish(q))}</span>${audioBtn()}</div>`;
+  if (r.verdict === 'correct' && isCondFocus(q)) html += `<span class="lbl">La tua risposta</span><div>${plainClauseHtml(q, user)}</div>`;
+  html += `<span class="lbl">${ok ? 'La mia versione' : 'Risposta giusta'}</span><div class="row-audio"><span class="en">${plainClauseHtml(q, fullEnglish(q))}</span>${audioBtn()}</div>`;
   html += altHtml(q);
   if (!ok && r.source === 'ai') html += `<div class="self-btns"><button class="btn small" onclick="overrideCorrect()">Non sono d'accordo: segna come giusta</button></div>`;
   document.getElementById('reveal').innerHTML = `<div class="reveal ${cls}">${html}</div>`;
@@ -982,25 +1027,43 @@ document.addEventListener('keydown', e => {
 function getKey() { return localStorage.getItem('ep_claude_key') || ''; }
 function aiEnabled() { return !!getKey() && localStorage.getItem('ep_frasi_ai') !== '0'; }
 
+// Haiku 5.5 "ragiona" prima di rispondere e il ragionamento consuma i token della risposta:
+// per le correzioni lo spegniamo (risposte più rapide ed economiche). Se un giorno l'API
+// rifiutasse questi parametri, si riprova senza, con più spazio.
+let noThinkOK = true;
 async function callClaude(system, user, maxTokens) {
-  const ctrl = new AbortController(); const tmo = setTimeout(() => ctrl.abort(), 25000);
-  let res;
-  try {
-    res = await fetch('https://api.anthropic.com/v1/messages', {
-    signal: ctrl.signal,
-    method:'POST',
-    headers:{
-      'content-type':'application/json',
-      'x-api-key': getKey(),
-      'anthropic-version':'2023-06-01',
-      'anthropic-dangerous-direct-browser-access':'true'
-    },
-    body: JSON.stringify({ model: MODEL, max_tokens: maxTokens || 400, system, messages:[{ role:'user', content:user }] })
-    });
-  } catch (e) {
-    throw new Error(e.name === 'AbortError' ? 'tempo scaduto, rete lenta' : 'nessuna connessione');
-  } finally { clearTimeout(tmo); }
-  const data = await res.json().catch(() => ({}));
+  const base = { model: MODEL, system, messages:[{ role:'user', content:user }] };
+  const tryCall = async (body) => {
+    const ctrl = new AbortController(); const tmo = setTimeout(() => ctrl.abort(), 30000);
+    let res;
+    try {
+      res = await fetch('https://api.anthropic.com/v1/messages', {
+        signal: ctrl.signal,
+        method:'POST',
+        headers:{
+          'content-type':'application/json',
+          'x-api-key': getKey(),
+          'anthropic-version':'2023-06-01',
+          'anthropic-dangerous-direct-browser-access':'true'
+        },
+        body: JSON.stringify(body)
+      });
+    } catch (e) {
+      throw new Error(e.name === 'AbortError' ? 'tempo scaduto, rete lenta' : 'nessuna connessione');
+    } finally { clearTimeout(tmo); }
+    const data = await res.json().catch(() => ({}));
+    return { res, data };
+  };
+  let r;
+  if (noThinkOK) {
+    r = await tryCall({ ...base, max_tokens: maxTokens || 400, thinking:{ type:'disabled' }, output_config:{ effort:'low' } });
+    if (r.res.status === 400 && /thinking|effort|output_config/i.test(JSON.stringify(r.data))) {
+      console.warn('[Claude] parametri senza ragionamento rifiutati, riprovo senza:', JSON.stringify(r.data));
+      noThinkOK = false; r = null;
+    }
+  }
+  if (!r) r = await tryCall({ ...base, max_tokens: Math.max(3000, (maxTokens || 400) * 4) });
+  const { res, data } = r;
   if (!res.ok) {
     const m = (data && data.error && data.error.message) || ('HTTP ' + res.status);
     throw new Error(res.status === 401 ? 'chiave non valida' : res.status === 400 && /credit/i.test(m) ? 'credito esaurito' : m);
@@ -1290,7 +1353,7 @@ window.__stableStr = function stable(v) {
   return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
 };
 
-console.log('[Version] English Practice · Frasi v1.28 · 15 dicembre 2026');
+console.log('[Version] English Practice · Frasi v1.29 · 15 dicembre 2026');
 if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) document.body.classList.add('no-speech');
 if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
 fillRules();
