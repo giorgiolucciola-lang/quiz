@@ -1,9 +1,9 @@
-// English Practice — contenuti della sezione "Frasi" (v1.25)
+// English Practice — contenuti della sezione "Frasi" (v1.28)
 // Scritti da Claude, livello B1–B2. Ogni voce ha un id fisso: NON cambiarlo,
 // perché statistiche ed errori sono legati all'id.
 // Tipi: idiom = espressione idiomatica · gram = grammatica (frase da completare)
 //       speak = frase del parlato · text = testo lungo (dialogo/racconto riga per riga)
-//       focus = frase da tradurre su una struttura precisa (campo focus: c3, c2, fip, caus, mod)
+//       focus = frase da tradurre su una struttura precisa (campo focus: c3, c2, mix, fip, caus, mod)
 // Campi: it = italiano · en = traduzioni accettate (la prima è quella "di riferimento")
 //        note = spiegazione breve · s = frase con ___ · hint = suggerimento · a = risposte giuste
 
