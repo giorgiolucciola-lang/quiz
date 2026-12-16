@@ -244,7 +244,7 @@
 <body>
 
 <nav>
-  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi<span class="nav-ver">v1.30</span></span>
+  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi<span class="nav-ver">v1.31</span></span>
   <div class="nav-tabs">
     <button class="tab-btn active" onclick="showSection('ex', this)">Esercizi</button>
     <button class="tab-btn" onclick="showSection('err', this)">Errori <span id="nav-err"></span></button>
@@ -326,12 +326,12 @@
   </div>
   <div class="set-card">
     <h3>Dati</h3>
-    <p>Contenuti: <code>frasi-data.js</code> (60 espressioni, 100 frasi di grammatica, 80 frasi del parlato, 15 testi, 240 frasi di focus: 40 per ognuna delle 6 strutture). Progressi ed errori: <code>ep_frasi_stats</code>, <code>ep_frasi_errors</code>, sincronizzati su Firebase nel documento <code>sync/giorgio_frasi</code>. Il giro in corso (<code>ep_frasi_session</code>) resta sul dispositivo.</p>
+    <p>Contenuti: <code>frasi-data.js</code> (60 espressioni, 100 frasi di grammatica, 80 frasi del parlato, 15 testi, 240 frasi di focus: 40 per ognuna delle 6 strutture), più quelle nuove scritte da Claude quando finiscono (<code>ep_frasi_gen</code>, sincronizzate). <strong>Ogni frase compare una volta sola</strong>: solo «Ripassa gli errori» ripropone quelle sbagliate. Progressi ed errori: <code>ep_frasi_stats</code>, <code>ep_frasi_errors</code>, sincronizzati su Firebase nel documento <code>sync/giorgio_frasi</code>. Il giro in corso (<code>ep_frasi_session</code>) resta sul dispositivo.</p>
     <p style="margin-top:8px;"><button class="link" onclick="resetStats()">Azzera i progressi delle frasi</button></p>
   </div>
 </div>
 
-<div class="app-footer">English Practice · Frasi · v1.30 · 16 dicembre 2026 · Punteggio delle risposte giuste (⭐) in tutte le sezioni</div>
+<div class="app-footer">English Practice · Frasi · v1.31 · 16 dicembre 2026 · Le frasi non si ripetono mai: quando finiscono, Claude ne scrive di nuove</div>
 
 <script src="frasi-data.js?v=1.28"></script>
 <script src="score.js?v=1"></script>
@@ -404,36 +404,177 @@ function schemaHtml(f) {
 function itemDone(id) { const s = stats[id]; return s && s.ok > 0; }
 function textDone(t) { return t.lines.every((_, i) => itemDone(t.id + '#' + i)); }
 
-function newRound() {
+// ════════════════════════════════════════════════════════════
+//  FRASI MAI RIPETUTE (v1.31)
+//  Una frase conta come "vista" appena compare sullo schermo (anche se saltata):
+//  da quel momento non torna più nei giri normali, su nessun dispositivo.
+//  Solo "Ripassa gli errori" ripropone le frasi sbagliate.
+//  Quando le frasi di un tipo finiscono, Claude ne scrive di nuove, diverse da
+//  tutte quelle esistenti; vengono salvate (ep_frasi_gen) e sincronizzate.
+// ════════════════════════════════════════════════════════════
+function isSeen(k) { return !!stats[k]; }
+function markSeen(k) { if (!stats[k]) { stats[k] = { ok:0, ko:0, t:Date.now() }; saveStats(); } }
+function textSeen(t) { return t.lines.some((_, i) => isSeen(t.id + '#' + i)); }
+function itemSeen(x) { return x.t === 'text' ? textSeen(x) : isSeen(x.id); }
+
+// Tutte le voci (scritte o generate) che corrispondono alla scelta dei menu
+function poolFor(type, rule) {
+  if (type === 'focus') return FRASI_ALL.filter(x => x.t === 'focus' && x.focus === rule);
+  if (type === 'text') return FRASI_ALL.filter(x => x.t === 'text');
+  if (type === 'mix') return FRASI_ALL.filter(x => x.t === 'idiom' || x.t === 'gram' || x.t === 'speak');
+  return FRASI_ALL.filter(x => x.t === type && (type !== 'gram' || rule === 'all' || x.rule === rule));
+}
+function unseenFor(type, rule) { return poolFor(type, rule).filter(x => !itemSeen(x)); }
+
+let roundToken = 0;
+async function newRound() {
   const type = document.getElementById('type-select').value;
   const rule = type === 'focus' ? currentFocus : document.getElementById('rule-select').value;
-  let pool;
-  if (type === 'focus') {
-    // Mai ripetere a breve: prima le frasi mai viste, poi quelle viste ma mai indovinate,
-    // poi quelle già indovinate, sempre partendo dalla vista meno di recente
-    const all = FRASI_FOCUS.filter(x => x.focus === rule).map(x => BY_ID[x.id]);
-    const last = x => (stats[x.id] && stats[x.id].t) || 0;
-    const byOld = a => shuffle(a).sort((x, y) => last(x) - last(y));
-    const deck = [...shuffle(all.filter(x => !stats[x.id])),
-                  ...byOld(all.filter(x => stats[x.id] && !itemDone(x.id))),
-                  ...byOld(all.filter(x => itemDone(x.id)))].slice(0, ROUND_SIZE).map(x => x.id);
-    session = { mode:'normal', type, rule, deck, idx:0, line:0, ok:0, ko:0, results:{} };
-    saveSession();
-    showItem();
-    return;
+  const token = ++roundToken;
+  const size = type === 'text' ? ROUND_TEXTS : ROUND_SIZE;
+  let pool = unseenFor(type, rule);
+  let genError = '';
+  if (pool.length < size && aiEnabled()) {
+    showGenerating(size - pool.length, type);
+    try { await generateNew(type, rule, size - pool.length); }
+    catch (e) { genError = e.message || String(e); console.error('[Nuove frasi]', e); }
+    if (token !== roundToken) return; // nel frattempo hai cambiato tipo di esercizio
+    pool = unseenFor(type, rule);
   }
-  if (type === 'text') pool = FRASI_ALL.filter(x => x.t === 'text');
-  else if (type === 'mix') pool = FRASI_ALL.filter(x => x.t !== 'text' && x.t !== 'focus');
-  else pool = FRASI_ALL.filter(x => x.t === type && (type !== 'gram' || rule === 'all' || x.rule === rule));
-  const isDone = x => x.t === 'text' ? textDone(x) : itemDone(x.id);
-  // Prima quelle mai indovinate, poi le altre (in ordine casuale)
-  const fresh = shuffle(pool.filter(x => !isDone(x)));
-  const old   = shuffle(pool.filter(x => isDone(x)));
-  const size  = type === 'text' ? ROUND_TEXTS : ROUND_SIZE;
-  const deck  = [...fresh, ...old].slice(0, size).map(x => x.id);
+  if (!pool.length) { session = null; saveSession(); showExhausted(type, genError); return; }
+  const deck = shuffle(pool).slice(0, size).map(x => x.id);
   session = { mode:'normal', type, rule, deck, idx:0, line:0, ok:0, ko:0, results:{} };
   saveSession();
   showItem();
+  if (genError && pool.length < size) fb('wait', `Claude non è riuscito a scrivere altre frasi nuove (${esc(genError)}): questo giro è più corto.`);
+}
+
+function showGenerating(n, type) {
+  document.body.classList.remove('fm');
+  document.getElementById('round-pos').textContent = '—';
+  document.getElementById('card').innerHTML = `<div class="done-box"><p><span class="spinner"></span>Hai già visto tutte le ${type === 'text' ? 'storie' : 'frasi'} di questo tipo:<br>Claude ne sta scrivendo di nuove, mai viste prima…</p></div>`;
+}
+function showExhausted(type, err) {
+  document.body.classList.remove('fm');
+  document.getElementById('round-pos').textContent = '—';
+  const what = type === 'text' ? 'tutti i testi' : 'tutte le frasi';
+  const msg = err
+    ? `Hai già visto ${what} di questo tipo e Claude non è riuscito a scriverne di nuove (${esc(err)}).`
+    : `Hai già visto ${what} di questo tipo: non te ne ripropongo nessuna.<br>Per averne di nuove accendi la correzione con Claude: le scriverà lui, sempre diverse.`;
+  document.getElementById('card').innerHTML = `<div class="done-box"><h2>Frasi nuove finite</h2><p>${msg}</p>
+    ${err ? '<button class="btn primary" onclick="newRound()">Riprova</button>' : `<button class="btn primary" onclick="showSection('set', document.querySelectorAll('.tab-btn')[2])">Accendi Claude</button>`}
+    ${Object.values(errors).some(e => !e.resolved) ? ' <button class="btn" onclick="startReview()">Ripassa gli errori</button>' : ''}</div>`;
+}
+
+// ── Frasi generate da Claude: salvate sul dispositivo e sincronizzate
+let genItems = loadJSON('ep_frasi_gen', []);
+if (!Array.isArray(genItems)) genItems = [];
+function addGenToCatalog(list) {
+  list.forEach(x => { if (x && x.id && !BY_ID[x.id]) { FRASI_ALL.push(x); BY_ID[x.id] = x; } });
+}
+addGenToCatalog(genItems);
+function saveGen() { saveJSON('ep_frasi_gen', genItems); cloudSync(); }
+function mergeGen(remote) {
+  if (!Array.isArray(remote) || !remote.length) return false;
+  const have = new Set(genItems.map(x => x.id));
+  const add = remote.filter(x => x && x.id && !have.has(x.id));
+  if (!add.length) return false;
+  genItems = genItems.concat(add); saveJSON('ep_frasi_gen', genItems); addGenToCatalog(add);
+  return true;
+}
+
+const GEN_SYSTEM = `You write English practice material for an Italian adult learner (level A2 going to B1).
+Reply ONLY with a JSON array, no other text, no code fences. Inside JSON strings never use double quotes: use apostrophes.
+Every item must be NEW: never repeat, translate back, or closely paraphrase any existing item listed by the user.
+Vary topics a lot (home, family, work, travel, shopping, health, food, feelings, hobbies, weather, money, technology, friends, school, sport, neighbours, bureaucracy...), people, tenses and length (6 to 16 words).
+The Italian must be natural everyday Italian. The English must be correct, natural and modern. In 'en' give 1 to 3 accepted translations, the most natural first.`;
+
+function genSpec(type, focus) {
+  if (type === 'idiom') return {
+    what: 'common English idioms or fixed expressions, each with its usual Italian equivalent',
+    shape: `{"it":"Italian equivalent","en":["English idiom","variant"],"note":"IN ITALIAN, max 15 words: meaning or usage"}`,
+    existing: FRASI_ALL.filter(x => x.t === 'idiom').map(x => x.it + ' = ' + x.en[0]) };
+  if (type === 'speak') return {
+    what: 'everyday spoken sentences (requests, small talk, phone calls, shops, problems, opinions)',
+    shape: `{"cat":"IN ITALIAN a short situation name, e.g. Al telefono","it":"Italian sentence","en":["English translation","variant"]}`,
+    existing: FRASI_ALL.filter(x => x.t === 'speak').map(x => x.it) };
+  if (type === 'gram') {
+    const rules = [...new Set(FRASI_GRAMMAR.map(g => g.rule))];
+    const only = focus && focus !== 'all' ? focus : null;
+    return {
+      what: 'gap-fill grammar sentences' + (only ? ` all about the topic "${only}"` : ` spread over these topics: ${rules.join(' | ')}`),
+      shape: `{"rule":"${only || 'one topic name copied exactly from the list'}","s":"English sentence with ___ where the missing word(s) go (exactly one ___)","hint":"base verb or choice shown to the student, e.g. go or for / since","a":["accepted answer for the gap","variant"],"it":"Italian translation of the whole sentence","why":"IN ITALIAN, max 20 words: the rule"}`,
+      existing: FRASI_ALL.filter(x => x.t === 'gram').map(x => x.s) };
+  }
+  if (type === 'focus') {
+    const f = FRASI_FOCUS_INFO[focus];
+    return {
+      what: `Italian sentences to translate that practise ${f.en}. Every reference translation MUST use this structure`,
+      shape: `{"it":"Italian sentence","en":["English translation using the structure","variant"]}`,
+      existing: FRASI_ALL.filter(x => x.t === 'focus' && x.focus === focus).map(x => x.it) };
+  }
+  return {
+    what: 'short dialogues or stories from daily life, to translate line by line, 5 to 7 lines each, each line one or two short sentences',
+    shape: `{"title":"IN ITALIAN short title","ctx":"IN ITALIAN one sentence: the situation","lines":[{"it":"Italian line","en":["English translation","variant"]}]}`,
+    existing: FRASI_ALL.filter(x => x.t === 'text').map(x => x.title + ': ' + x.lines[0].it) };
+}
+function validGen(type, x) {
+  const strArr = a => Array.isArray(a) && a.length && a.every(s => typeof s === 'string' && s.trim());
+  if (!x || typeof x !== 'object') return false;
+  if (type === 'gram') return typeof x.s === 'string' && x.s.split('___').length === 2 && strArr(x.a) && x.it && x.hint;
+  if (type === 'text') return x.title && x.ctx && Array.isArray(x.lines) && x.lines.length >= 3 && x.lines.every(l => l && l.it && strArr(l.en));
+  return typeof x.it === 'string' && x.it.trim() && strArr(x.en);
+}
+async function generateBatch(type, focus, n) {
+  const spec = genSpec(type, focus);
+  const prompt = `Write ${n} NEW ${type === 'text' ? 'texts' : 'items'}: ${spec.what}.
+Each item has this shape: ${spec.shape}
+Existing items, do NOT repeat or paraphrase any of them:
+${spec.existing.map(s => '- ' + s).join('\n')}`;
+  const txt = await callClaude(GEN_SYSTEM, prompt, type === 'text' ? 3500 : 4000, 90000);
+  const t = txt.replace(/```(?:json)?/gi, '').replace(/[“”]/g, '"');
+  const a = t.indexOf('['), b = t.lastIndexOf(']');
+  let arr; try { arr = JSON.parse(t.slice(a, b + 1)); } catch (e) { throw new Error('risposta non leggibile'); }
+  if (!Array.isArray(arr)) throw new Error('risposta non leggibile');
+  // Scarta doppioni (anche quasi identici) rispetto a tutto ciò che esiste già
+  const keyOf = x => type === 'text' ? norm(x.title) + '|' + norm(x.lines[0].it) : type === 'gram' ? norm(x.s) : norm(x.it);
+  const known = new Set(FRASI_ALL.filter(x => x.t === type).map(keyOf));
+  const knownEn = type === 'idiom' ? new Set(FRASI_ALL.filter(x => x.t === 'idiom').map(x => norm(x.en[0]))) : null;
+  const out = [];
+  arr.forEach((x, i) => {
+    if (!validGen(type, x)) return;
+    const k = keyOf(x); if (known.has(k)) return;
+    if (knownEn && knownEn.has(norm(x.en[0]))) return;
+    known.add(k); if (knownEn) knownEn.add(norm(x.en[0]));
+    const id = 'n' + type[0] + Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5);
+    let item;
+    if (type === 'gram') item = { id, t:'gram', rule: String(x.rule || focus || 'Varie'), s: x.s, hint: String(x.hint), a: x.a, it: String(x.it), why: String(x.why || '') };
+    else if (type === 'text') item = { id, t:'text', title: String(x.title), ctx: String(x.ctx), lines: x.lines.map(l => ({ it: String(l.it), en: l.en })) };
+    else if (type === 'focus') item = { id, t:'focus', focus, it: String(x.it), en: x.en };
+    else if (type === 'idiom') item = { id, t:'idiom', it: String(x.it), en: x.en, note: String(x.note || '') };
+    else item = { id, t:'speak', cat: String(x.cat || ''), it: String(x.it), en: x.en };
+    item.gen = Date.now();
+    out.push(item);
+  });
+  return out;
+}
+async function generateNew(type, rule, need) {
+  // Ne chiedo qualcuna in più, così il prossimo giro parte subito
+  const jobs = type === 'mix'
+    ? ['idiom', 'gram', 'speak'].map(t => [t, 'all', Math.ceil(Math.max(need, 15) / 3)])
+    : [[type, rule, type === 'text' ? Math.max(need, 2) : Math.max(need, 15)]];
+  let added = 0, lastErr = null;
+  for (const [t, r, n] of jobs) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const items = await generateBatch(t, r, n);
+        if (items.length) { genItems = genItems.concat(items); addGenToCatalog(items); saveGen(); added += items.length; }
+        break;
+      } catch (e) { lastErr = e; console.warn('[Nuove frasi] tentativo ' + attempt + ':', e); }
+    }
+  }
+  if (!added) throw lastErr || new Error('ha riproposto solo frasi già viste, riprova');
+  updateTotals();
 }
 
 function startReview() {
@@ -477,6 +618,7 @@ function showItem() {
   const card = document.getElementById('card');
   const q = currentQ();
   if (!q) { showFinished(); return; }
+  if (session.mode !== 'review') markSeen(q.key);
   const it = q.item;
   const fm = fmActive(q);
   document.body.classList.toggle('fm', fm);
@@ -989,6 +1131,7 @@ function nextItem() {
 function nextLineInPlace() {
   answered = false; checking = false; currentResult = null;
   const q = currentQ();
+  if (session.mode !== 'review') markSeen(q.key);
   document.querySelector('.text-lines').innerHTML = textLinesHtml(q.item, q.line);
   const a = document.getElementById('ans');
   // il campo era già stato svuotato dopo la correzione: se c'è testo l'hai scritto per la nuova frase, resta
@@ -1035,10 +1178,10 @@ function aiEnabled() { return !!getKey() && localStorage.getItem('ep_frasi_ai') 
 // per le correzioni lo spegniamo (risposte più rapide ed economiche). Se un giorno l'API
 // rifiutasse questi parametri, si riprova senza, con più spazio.
 let noThinkOK = true;
-async function callClaude(system, user, maxTokens) {
+async function callClaude(system, user, maxTokens, timeoutMs) {
   const base = { model: MODEL, system, messages:[{ role:'user', content:user }] };
   const tryCall = async (body) => {
-    const ctrl = new AbortController(); const tmo = setTimeout(() => ctrl.abort(), 30000);
+    const ctrl = new AbortController(); const tmo = setTimeout(() => ctrl.abort(), timeoutMs || 30000);
     let res;
     try {
       res = await fetch('https://api.anthropic.com/v1/messages', {
@@ -1314,8 +1457,9 @@ function showSection(name, btn) {
 }
 
 // Chiamata dalla sincronizzazione quando arrivano dati dall'altro dispositivo
-window.__frasiApplyRemote = function(remoteStats, remoteErrors) {
+window.__frasiApplyRemote = function(remoteStats, remoteErrors, remoteGen) {
   let changed = false;
+  if (mergeGen(remoteGen)) { changed = true; updateTotals(); }
   if (remoteStats) {
     const merged = mergeStats(stats, remoteStats);
     if (window.__stableStr(merged) !== window.__stableStr(stats)) { stats = merged; saveJSON('ep_frasi_stats', stats); changed = true; }
@@ -1349,7 +1493,7 @@ function mergeErrors(a, b) {
   Object.keys(b).forEach(k => { if (!out[k] || (b[k].ts || 0) > (out[k].ts || 0)) out[k] = b[k]; });
   return out;
 }
-window.__frasiLocalState = () => ({ stats, errors });
+window.__frasiLocalState = () => ({ stats, errors, gen: genItems });
 // Confronto indipendente dall'ordine delle chiavi (Firestore può restituirle in ordine diverso)
 window.__stableStr = function stable(v) {
   if (v === null || typeof v !== 'object') return JSON.stringify(v);
@@ -1357,7 +1501,7 @@ window.__stableStr = function stable(v) {
   return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
 };
 
-console.log('[Version] English Practice · Frasi v1.30 · 16 dicembre 2026');
+console.log('[Version] English Practice · Frasi v1.31 · 16 dicembre 2026');
 if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) document.body.classList.add('no-speech');
 if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
 fillRules();
@@ -1408,7 +1552,7 @@ async function pushNow() {
   const st = window.__frasiLocalState();
   try {
     ui('saving');
-    await setDoc(docRef, { stats: st.stats, errors: st.errors, updatedAt: Date.now() });
+    await setDoc(docRef, { stats: st.stats, errors: st.errors, gen: st.gen, updatedAt: Date.now() });
     ui('synced');
   } catch (e) { console.error('[Sync] Errore invio:', e); ui('offline', e.message || String(e)); }
 }
@@ -1421,11 +1565,11 @@ window.__frasiSync = function() { if (!docRef) return; clearTimeout(timer); time
 
 function onRemote(data, exists) {
   if (exists && data) {
-    window.__frasiApplyRemote(data.stats || {}, data.errors || {});
+    window.__frasiApplyRemote(data.stats || {}, data.errors || {}, data.gen || []);
     // Se lo stato locale ha qualcosa in più rispetto al cloud, lo rimandiamo (unione)
     const st = window.__frasiLocalState();
     const S = window.__stableStr;
-    const needPush = S(st.stats) !== S(data.stats || {}) || S(st.errors) !== S(data.errors || {});
+    const needPush = S(st.stats) !== S(data.stats || {}) || S(st.errors) !== S(data.errors || {}) || st.gen.length !== (data.gen || []).length;
     ready = true;
     if (needPush) window.__frasiSync();
   } else {
