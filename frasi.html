@@ -151,6 +151,11 @@
   .done-box p { color:var(--text2); margin-bottom:18px; }
 
   .totals { font-size:12px; color:var(--text3); margin-top:6px; }
+  .voti-bar { display:flex; flex-wrap:wrap; gap:6px 16px; align-items:baseline; font-size:13px; color:var(--text2); background:var(--surface);
+              border:1px solid var(--border); border-radius:10px; padding:8px 12px; margin:-8px 0 16px; }
+  .voti-bar .vb { white-space:nowrap; } .voti-bar .vb-l { color:var(--text3); margin-right:5px; }
+  .voti-bar strong { font-size:17px; } .voti-bar .vb-s { color:var(--text3); font-size:12px; }
+  .v-hi { color:var(--green); } .v-mid { color:var(--amber); } .v-lo { color:var(--red); }
 
   /* ERRORI */
   .err-card { background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--red); border-radius:var(--radius); padding:14px 18px; margin-bottom:10px; }
@@ -220,7 +225,7 @@
   body.fm .fm-head .fm-pos { flex:1; display:flex; min-width:0; white-space:nowrap; }
   body.fm .fm-head .fm-x { border:1px solid var(--border2); background:var(--surface2); border-radius:20px; padding:3px 10px; font-size:12px; color:var(--text2); font-family:inherit; }
   body.fm .card-label, body.fm .text-ctx, body.fm #reveal { display:none; }
-  body.fm nav, body.fm .app-footer, body.fm .controls, body.fm .focus-row, body.fm .round-bar, body.fm .track, body.fm .totals { visibility:hidden; }
+  body.fm nav, body.fm .app-footer, body.fm .controls, body.fm .focus-row, body.fm .round-bar, body.fm .track, body.fm .totals, body.fm .voti-bar { visibility:hidden; }
   body.fm .tl.current .tl-it { font-size:20px; }
   body.fm .text-lines { flex:1 1 auto; max-height:none !important; overflow:hidden; touch-action:none; margin-bottom:8px; scroll-behavior:smooth; }
   body.fm .text-lines.tall { overflow-y:auto; touch-action:pan-y; overscroll-behavior:contain; }
@@ -244,7 +249,7 @@
 <body>
 
 <nav>
-  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi<span class="nav-ver">v1.31</span></span>
+  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi<span class="nav-ver">v1.32</span></span>
   <div class="nav-tabs">
     <button class="tab-btn active" onclick="showSection('ex', this)">Esercizi</button>
     <button class="tab-btn" onclick="showSection('err', this)">Errori <span id="nav-err"></span></button>
@@ -278,6 +283,7 @@
     </span>
   </div>
   <div class="track"><div class="seg-ok" id="bar-ok" style="width:0%"></div><div class="seg-un" id="bar-un" style="width:0%"></div><div class="seg-ko" id="bar-ko" style="width:0%"></div></div>
+  <div class="voti-bar" id="voti-bar" title="Ogni frase riceve un voto da 0 a 10 (quello di Claude; senza Claude: giusta 10, quasi perfetta 9, comprensibile 6, sbagliata 3; saltata 0). Oggi e da sempre sommano Mac e iPhone."></div>
   <div class="card" id="card"></div>
   <div class="totals" id="totals"></div>
 </div>
@@ -331,7 +337,7 @@
   </div>
 </div>
 
-<div class="app-footer">English Practice · Frasi · v1.31 · 16 dicembre 2026 · Le frasi non si ripetono mai: quando finiscono, Claude ne scrive di nuove</div>
+<div class="app-footer">English Practice · Frasi · v1.32 · 16 dicembre 2026 · Voto medio e somma dei punti (giro, oggi, da sempre)</div>
 
 <script src="frasi-data.js?v=1.28"></script>
 <script src="score.js?v=1"></script>
@@ -403,6 +409,58 @@ function schemaHtml(f) {
 }
 function itemDone(id) { const s = stats[id]; return s && s.ok > 0; }
 function textDone(t) { return t.lines.every((_, i) => itemDone(t.id + '#' + i)); }
+
+// ════════════════════════════════════════════════════════════
+//  VOTI (v1.32): ogni frase riceve un voto da 0 a 10 e qui si sommano.
+//  Voto di Claude se ha corretto lui; altrimenti giusta 10, quasi perfetta 9,
+//  comprensibile 6, sbagliata 3; saltata 0. Salvati per giorno e per dispositivo
+//  (ep_frasi_voti) e sincronizzati: i totali sommano Mac e iPhone.
+// ════════════════════════════════════════════════════════════
+const DEVICE_ID = (() => { let d = localStorage.getItem('ep_device_id'); if (!d) { d = 'd' + Math.random().toString(36).slice(2, 10); localStorage.setItem('ep_device_id', d); } return d; })();
+let voti = loadJSON('ep_frasi_voti', {});   // { dispositivo: { 'aaaa-mm-gg': { pts, n } } }
+function dayKey() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function votoOf(r) {
+  if (r && r.score != null && r.source === 'ai') return r.score;
+  return { correct:10, minor:9, understood:6, wrong:3 }[r && r.verdict] ?? 3;
+}
+// n = quante frasi aggiungere (1, oppure 0 quando si corregge un voto già dato)
+function addVoto(pts, n) {
+  session.pts = (session.pts || 0) + pts; session.nv = (session.nv || 0) + n;
+  const dev = voti[DEVICE_ID] || (voti[DEVICE_ID] = {});
+  const d = dev[dayKey()] || (dev[dayKey()] = { pts:0, n:0, t:0 });
+  d.pts += pts; d.n += n; d.t = Date.now();
+  saveJSON('ep_frasi_voti', voti); cloudSync();
+  renderVoti();
+}
+function votiSum(onlyToday) {
+  let pts = 0, n = 0; const today = dayKey();
+  Object.values(voti).forEach(dev => Object.entries(dev || {}).forEach(([k, v]) => { if (!onlyToday || k === today) { pts += v.pts || 0; n += v.n || 0; } }));
+  return { pts, n };
+}
+function mergeVoti(remote) {
+  if (!remote || typeof remote !== 'object') return false;
+  let changed = false;
+  Object.entries(remote).forEach(([dev, days]) => Object.entries(days || {}).forEach(([k, v]) => {
+    const mine = voti[dev] && voti[dev][k];
+    if (!mine || (v.t || 0) > (mine.t || 0)) { (voti[dev] || (voti[dev] = {}))[k] = v; changed = true; }
+  }));
+  if (changed) { saveJSON('ep_frasi_voti', voti); renderVoti(); }
+  return changed;
+}
+const fmt1 = x => x.toFixed(1).replace('.', ',');
+function votoCls(m) { return m >= 8 ? 'v-hi' : m >= 6 ? 'v-mid' : 'v-lo'; }
+function renderVoti() {
+  const el = document.getElementById('voti-bar'); if (!el) return;
+  const part = (lbl, pts, n) => n
+    ? `<span class="vb"><span class="vb-l">${lbl}</span><strong class="${votoCls(pts / n)}">${fmt1(pts / n)}</strong>/10 <span class="vb-s">· ${pts} punti su ${n * 10}</span></span>`
+    : `<span class="vb"><span class="vb-l">${lbl}</span>—</span>`;
+  const t = votiSum(true), a = votiSum(false);
+  el.innerHTML = '🎓 Voto medio ' +
+    part('questo giro', session && session.pts || 0, session && session.nv || 0) +
+    part('oggi', t.pts, t.n) +
+    part('da sempre', a.pts, a.n) +
+    (a.n ? `<span class="vb-s">(${a.n} frasi)</span>` : '');
+}
 
 // ════════════════════════════════════════════════════════════
 //  FRASI MAI RIPETUTE (v1.31)
@@ -615,6 +673,7 @@ function showItem() {
   answered = false; checking = false; currentResult = null; clearTimeout(autoNextTimer);
   updateRoundBar();
   updateTotals();
+  renderVoti();
   const card = document.getElementById('card');
   const q = currentQ();
   if (!q) { showFinished(); return; }
@@ -798,6 +857,7 @@ function showFinished() {
     <div class="done-box">
       <h2>Giro finito!</h2>
       <p>${session ? session.ok : 0} giuste, ${session ? session.und || 0 : 0} sbagliate ma comprensibili e ${session ? session.ko : 0} sbagliate${tot ? ` (${pct}%)` : ''}.</p>
+      ${session && session.nv ? `<p style="font-size:18px;color:var(--text)">Voto del giro: <strong class="${votoCls(session.pts / session.nv)}">${fmt1(session.pts / session.nv)}/10</strong> <span style="font-size:14px;color:var(--text3)">(${session.pts} punti su ${session.nv * 10})</span></p>` : ''}
       <button class="btn primary" onclick="newRound()">Nuovo giro</button>
       ${Object.values(errors).some(e => !e.resolved) ? ' <button class="btn" onclick="startReview()">Ripassa gli errori</button>' : ''}
     </div>`;
@@ -1002,6 +1062,7 @@ function finish(q, user, r) {
   if (ok && window.epScore) epScore.add(1);
   if (ok) session.ok++; else if (und) session.und = (session.und || 0) + 1; else session.ko++;
   session.results[q.key] = { ok, your:user, v:r.verdict };
+  currentResult.voto = votoOf(r); addVoto(currentResult.voto, 1);
 
   // Errori
   if (!ok) addError(q, user, r);
@@ -1065,6 +1126,7 @@ function overrideCorrect() {
   const { q, user } = currentResult;
   if (currentResult.ok) return;
   if (window.epScore) epScore.add(1);
+  addVoto(10 - (currentResult.voto || 0), 0); currentResult.voto = 10;
   const s = stats[q.key]; if (s) { s.ko = Math.max(0, s.ko - 1); s.ok++; s.t = Date.now(); saveStats(); }
   if (currentResult.r && currentResult.r.verdict === 'understood') session.und = Math.max(0, (session.und || 0) - 1);
   else session.ko = Math.max(0, session.ko - 1);
@@ -1101,6 +1163,7 @@ function skipItem() {
   if (q.t === 'gram') document.getElementById('q-main').innerHTML = gramSentence(q.item, q.en[0], 'ok');
   document.getElementById('reveal').innerHTML = `<div class="reveal neutral"><span class="lbl">Risposta</span><div class="row-audio"><span class="en">${esc(fullEnglish(q))}</span>${audioBtn()}</div>${altHtml(q)}</div>`;
   session.results[q.key] = { ok:false, skipped:true };
+  addVoto(0, 1);
   setButtons('done');
   if (q.t === 'text') {
     const cur = document.querySelector('.tl.current');
@@ -1457,9 +1520,10 @@ function showSection(name, btn) {
 }
 
 // Chiamata dalla sincronizzazione quando arrivano dati dall'altro dispositivo
-window.__frasiApplyRemote = function(remoteStats, remoteErrors, remoteGen) {
+window.__frasiApplyRemote = function(remoteStats, remoteErrors, remoteGen, remoteVoti) {
   let changed = false;
   if (mergeGen(remoteGen)) { changed = true; updateTotals(); }
+  if (mergeVoti(remoteVoti)) changed = true;
   if (remoteStats) {
     const merged = mergeStats(stats, remoteStats);
     if (window.__stableStr(merged) !== window.__stableStr(stats)) { stats = merged; saveJSON('ep_frasi_stats', stats); changed = true; }
@@ -1493,7 +1557,7 @@ function mergeErrors(a, b) {
   Object.keys(b).forEach(k => { if (!out[k] || (b[k].ts || 0) > (out[k].ts || 0)) out[k] = b[k]; });
   return out;
 }
-window.__frasiLocalState = () => ({ stats, errors, gen: genItems });
+window.__frasiLocalState = () => ({ stats, errors, gen: genItems, voti });
 // Confronto indipendente dall'ordine delle chiavi (Firestore può restituirle in ordine diverso)
 window.__stableStr = function stable(v) {
   if (v === null || typeof v !== 'object') return JSON.stringify(v);
@@ -1501,7 +1565,7 @@ window.__stableStr = function stable(v) {
   return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
 };
 
-console.log('[Version] English Practice · Frasi v1.31 · 16 dicembre 2026');
+console.log('[Version] English Practice · Frasi v1.32 · 16 dicembre 2026');
 if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) document.body.classList.add('no-speech');
 if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
 fillRules();
@@ -1552,7 +1616,7 @@ async function pushNow() {
   const st = window.__frasiLocalState();
   try {
     ui('saving');
-    await setDoc(docRef, { stats: st.stats, errors: st.errors, gen: st.gen, updatedAt: Date.now() });
+    await setDoc(docRef, { stats: st.stats, errors: st.errors, gen: st.gen, voti: st.voti, updatedAt: Date.now() });
     ui('synced');
   } catch (e) { console.error('[Sync] Errore invio:', e); ui('offline', e.message || String(e)); }
 }
@@ -1565,11 +1629,11 @@ window.__frasiSync = function() { if (!docRef) return; clearTimeout(timer); time
 
 function onRemote(data, exists) {
   if (exists && data) {
-    window.__frasiApplyRemote(data.stats || {}, data.errors || {}, data.gen || []);
+    window.__frasiApplyRemote(data.stats || {}, data.errors || {}, data.gen || [], data.voti || {});
     // Se lo stato locale ha qualcosa in più rispetto al cloud, lo rimandiamo (unione)
     const st = window.__frasiLocalState();
     const S = window.__stableStr;
-    const needPush = S(st.stats) !== S(data.stats || {}) || S(st.errors) !== S(data.errors || {}) || st.gen.length !== (data.gen || []).length;
+    const needPush = S(st.stats) !== S(data.stats || {}) || S(st.errors) !== S(data.errors || {}) || st.gen.length !== (data.gen || []).length || S(st.voti) !== S(data.voti || {});
     ready = true;
     if (needPush) window.__frasiSync();
   } else {
