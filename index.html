@@ -526,7 +526,7 @@
 </div>
 
 <div class="app-footer">
-  English Practice · v1.16 · 29 novembre 2026 · Nuova sezione Frasi: idiomi, grammatica, parlato, testi lunghi con correzione di Claude
+  English Practice · v1.17 · 16 dicembre 2026 · Punteggio delle risposte giuste (⭐) in tutte le sezioni
   <div><button class="info-toggle-btn" onclick="toggleInfoPanel()" id="info-toggle-btn">ⓘ Info tecniche / dove sono i dati</button></div>
   <div class="info-panel" id="info-panel">
     <h3>App</h3>
@@ -564,6 +564,7 @@
   </div>
 </div>
 
+<script src="score.js?v=1"></script>
 <script>
 const SHEET_ID = '1ACOJ63Q9Jq8Npn8srEqIf-8xUjOVeJaWbdjp6Y4DVcY'; // Esercitazione Verbi Irregolari e Vocaboli
 
@@ -1083,6 +1084,7 @@ function checkAnswer() {
 
   if (allCorrect) {
     markBankDone(w);
+    if (window.epScore) epScore.add(1);
     if (reviewSession) { reviewSession.ok++; updateSessionBar(); }
     else { stats.ok++; saveStats(); }
     sessionOk++;
@@ -1122,6 +1124,7 @@ function checkAnswer() {
 
 function markAsCorrect() {
   markLocalInteraction();
+  if (window.epScore) epScore.add(1);
   // Annulla l'errore e segna come corretto
   if (reviewSession) {
     reviewSession.ko = Math.max(0, reviewSession.ko - 1);
@@ -1549,7 +1552,7 @@ function toggleInfoPanel() {
 }
 
 // Init
-console.log('[Version] English Practice v1.16 · 29 novembre 2026 · Nuova sezione Frasi');
+console.log('[Version] English Practice v1.17 · 16 dicembre 2026 · Punteggio ⭐');
 window.speechSynthesis.onvoiceschanged = () => {};
 if (!isSpeechSupported()) document.body.classList.add('no-speech');
 updateNavScore();

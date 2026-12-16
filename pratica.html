@@ -565,6 +565,7 @@
 
 <div class="app-footer">Esercitazione · Verbi e Vocaboli — i tuoi termini, salvati in locale</div>
 
+<script src="score.js?v=1"></script>
 <script>
 // ─────────────────────────────────────────────────────────────
 //  Chiavi localStorage dedicate (NON collidono con English Practice)
@@ -947,6 +948,7 @@ function checkAnswer() {
   document.getElementById('skip-btn').style.display = 'none';
 
   if (allCorrect) {
+    if (window.epScore) epScore.add(1);
     if (reviewSession) { reviewSession.ok++; updateSessionBar(); }
     else { stats.ok++; saveStats(); }
     sessionOk++;
@@ -983,6 +985,7 @@ function checkAnswer() {
 }
 
 function markAsCorrect() {
+  if (window.epScore) epScore.add(1);
   if (reviewSession) { reviewSession.ko = Math.max(0, reviewSession.ko - 1); reviewSession.ok++; updateSessionBar(); }
   else { stats.ko = Math.max(0, stats.ko - 1); stats.ok++; saveStats(); }
   sessionKo = Math.max(0, sessionKo - 1); sessionOk++;

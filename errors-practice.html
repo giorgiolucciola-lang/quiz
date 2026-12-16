@@ -210,6 +210,7 @@
   <!-- Populated by JS -->
 </div>
 
+<script src="score.js?v=1"></script>
 <script>
 // ── Dati dagli errori salvati in localStorage (stessa chiave dell'app principale) ──
 let errorLog = JSON.parse(localStorage.getItem('ep_errors') || '[]');
@@ -369,6 +370,7 @@ function checkAnswer() {
   document.getElementById('q-audio-btn').style.display = 'flex';
 
   if (allCorrect) {
+    if (window.epScore) epScore.add(1);
     sessionStats.ok++;
     document.getElementById('feedback').textContent = '✓ Corretto!';
     document.getElementById('feedback').className = 'feedback-msg correct';
@@ -397,6 +399,7 @@ function checkAnswer() {
 }
 
 function markAsCorrect() {
+  if (window.epScore) epScore.add(1);
   sessionStats.ko = Math.max(0, sessionStats.ko - 1);
   sessionStats.ok++;
   // rimuovi dalla lista degli sbagliati di questo giro
