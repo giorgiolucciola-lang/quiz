@@ -191,6 +191,11 @@
   .sev-media { background:#fdf1e6; color:var(--orange); border:1px solid #f0c49a; }
   .sev-grave { background:#fbeaea; color:var(--red); border:1px solid #e6b0ac; }
   .etype { font-size:11px; color:var(--text3); font-weight:600; }
+  .more-box { margin-top:14px; padding:10px 14px; border:1.5px dashed #c9b26b; background:#fffbeb; border-radius:8px; font-size:14px; color:#4a4130; line-height:1.5; }
+  .more-lbl { display:block; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#9a7b1c; margin-bottom:4px; }
+  .more-btn { margin-top:12px; border-color:#e3cf8f; color:#8a6d12; background:#fffbeb; }
+  .more-btn:hover { border-color:#c9b26b; color:#6b540c; }
+  #more-wrap .next-hint { display:inline-block; margin-top:12px; }
   .score { font-size:13px; font-weight:600; color:var(--text2); margin-left:8px; white-space:nowrap; }
   .tl .errs li { font-size:13px; }
 
@@ -249,7 +254,7 @@
 <body>
 
 <nav>
-  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi<span class="nav-ver">v1.32</span></span>
+  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi<span class="nav-ver">v1.33</span></span>
   <div class="nav-tabs">
     <button class="tab-btn active" onclick="showSection('ex', this)">Esercizi</button>
     <button class="tab-btn" onclick="showSection('err', this)">Errori <span id="nav-err"></span></button>
@@ -337,7 +342,7 @@
   </div>
 </div>
 
-<div class="app-footer">English Practice · Frasi · v1.32 · 16 dicembre 2026 · Voto medio e somma dei punti (giro, oggi, da sempre)</div>
+<div class="app-footer">English Practice · Frasi · v1.33 · 17 dicembre 2026 · Tasto «💡 Spiegami meglio»: spiegazione in più a richiesta, in un riquadro a parte</div>
 
 <script src="frasi-data.js?v=1.28"></script>
 <script src="score.js?v=1"></script>
@@ -1090,6 +1095,7 @@ function finish(q, user, r) {
   html += `<span class="lbl">${ok ? 'La mia versione' : 'Risposta giusta'}</span><div class="row-audio"><span class="en">${plainClauseHtml(q, fullEnglish(q))}</span>${audioBtn()}</div>`;
   html += altHtml(q);
   if (!ok && r.source === 'ai') html += `<div class="self-btns"><button class="btn small" onclick="overrideCorrect()">Non sono d'accordo: segna come giusta</button></div>`;
+  if (aiEnabled()) html += `<div id="more-wrap">${moreBtnHtml('askMore()')}</div>`;
   document.getElementById('reveal').innerHTML = `<div class="reveal ${cls}">${html}</div>`;
   setButtons('done');
   updateRoundBar();
@@ -1142,13 +1148,80 @@ function overrideCorrect() {
   updateRoundBar(); updateFmHead();
 }
 
+// ════════════════════════════════════════════════════════════
+//  SPIEGAZIONE IN PIÙ, a richiesta (v1.33)
+//  Tasto «💡 Spiegami meglio»: Claude aggiunge al massimo due righe che NON
+//  ripetono la correzione (il perché della regola + un esempio nuovo).
+//  Compare in un riquadro a parte e resta salvata con l'errore.
+// ════════════════════════════════════════════════════════════
+const MORE_SYSTEM = `You are a patient English teacher of an Italian adult beginner (A2).
+The student already received a correction and explanation. Add ONE extra explanation, IN ITALIAN, MAXIMUM 2 short sentences (max 45 words in all):
+explain WHY the rule works this way (the logic behind it) and give ONE new short example sentence in English, different from the exercise.
+Do NOT repeat anything already said in the existing explanation. If the point is already fully explained, give instead a useful related tip (a common trap, a similar case, a way to remember it).
+Write every English word or sentence in single quotes. Plain text only, no lists, no titles, no markdown.`;
+function moreBoxHtml(text) {
+  return `<div class="more-box"><span class="more-lbl">💡 Spiegazione in più · a richiesta</span><div>${esc(text)}</div></div>`;
+}
+function moreBtnHtml(onclick) {
+  return `<button class="btn small more-btn" onclick="${onclick}">💡 Spiegami meglio</button>`;
+}
+async function fetchMore(o) {
+  const prompt = `Exercise (Italian): ${o.it}
+Reference answer: ${o.ref}
+Student's answer: ${o.your || '(none)'}
+Corrected answer: ${o.fix || o.ref}
+Explanation already given to the student: ${o.already || '(none)'}`;
+  const txt = await callClaude(MORE_SYSTEM, prompt, 300);
+  return txt.trim().replace(/^["“]|["”]$/g, '');
+}
+function alreadySaid(r, extra) {
+  const parts = [];
+  if (r && r.errs) r.errs.forEach(e => parts.push(e.what));
+  if (r && r.explanation) parts.push(r.explanation);
+  if (extra) parts.push(extra);
+  return parts.join(' | ');
+}
+function ruleText(q) {
+  if (q.t === 'focus') return FRASI_FOCUS_INFO[q.item.focus].rule;
+  if (q.t === 'gram') return q.item.why || '';
+  if (q.t === 'idiom') return q.item.note || '';
+  return '';
+}
+async function askMore() {
+  const wrap = document.getElementById('more-wrap'); if (!wrap || !currentResult) return;
+  const { q, user, r } = currentResult;
+  if (!aiEnabled()) { wrap.innerHTML = '<span class="next-hint">Serve la correzione con Claude accesa (Impostazioni).</span>'; return; }
+  wrap.innerHTML = '<span class="next-hint"><span class="spinner"></span>Claude sta preparando la spiegazione…</span>';
+  try {
+    const text = await fetchMore({ it: q.t === 'gram' ? q.item.s + ' (' + q.item.it + ')' : q.it, ref: fullEnglish(q), your: user, fix: r.corrected || '', already: alreadySaid(r, ruleText(q)) });
+    currentResult.more = text;
+    if (errors[q.key] && !errors[q.key].resolved) { errors[q.key].more = text; saveErrors(); }
+    if (currentResult && currentResult.q.key === q.key) wrap.innerHTML = moreBoxHtml(text);
+  } catch (e) {
+    wrap.innerHTML = `<span class="next-hint">Claude non ha risposto (${esc(e.message || e)}).</span> ` + moreBtnHtml('askMore()');
+  }
+}
+async function askMoreErr(key, btn) {
+  const e = errors[key]; if (!e) return;
+  const box = btn.parentElement;
+  if (!aiEnabled()) { box.innerHTML = '<span class="next-hint">Serve la correzione con Claude accesa (Impostazioni).</span>'; return; }
+  box.innerHTML = '<span class="next-hint"><span class="spinner"></span>Claude sta preparando la spiegazione…</span>';
+  try {
+    e.more = await fetchMore({ it: e.it, ref: e.ref, your: e.your, fix: e.fix, already: alreadySaid({ errs: e.errs, explanation: e.why }) });
+    saveErrors();
+    box.innerHTML = moreBoxHtml(e.more);
+  } catch (err) {
+    box.innerHTML = `<span class="next-hint">Claude non ha risposto (${esc(err.message || err)}).</span>`;
+  }
+}
+
 function addError(q, user, r) {
   const e = errors[q.key] || { key:q.key, id:q.item.id, line:q.t === 'text' ? q.line : null, count:0 };
   e.t = q.t; e.it = q.t === 'gram' ? q.item.s + ' (' + q.item.hint + ')' : q.it;
   e.ref = fullEnglish(q); e.your = user;
   e.fix = r.corrected || ''; e.why = r.explanation || (q.t === 'gram' ? q.item.why : '');
   e.verdict = r.verdict || 'wrong';
-  e.errs = r.errs || []; e.score = r.score != null ? r.score : null;
+  e.errs = r.errs || []; e.score = r.score != null ? r.score : null; e.more = '';
   e.count = (e.count || 0) + 1; e.ts = Date.now(); e.resolved = false;
   errors[q.key] = e; saveErrors();
 }
@@ -1480,6 +1553,7 @@ function renderErrors() {
           ${e.your ? `<div class="err-your">${esc(e.your)}</div>` : ''}
           <div class="err-ref">${esc(e.fix && norm(e.fix) !== norm(e.ref) ? e.fix + '  ·  ' + e.ref : e.ref)}</div>
           ${e.errs && e.errs.length ? errsHtml(e.errs, e.your && (e.fix || e.ref) ? addedWords(e.your, e.fix || e.ref) : null) : e.why ? `<div class="err-why">${esc(e.why)}</div>` : ''}
+          <div>${e.more ? moreBoxHtml(e.more) : aiEnabled() ? `<button class="btn small more-btn" onclick="askMoreErr('${esc(e.key)}', this)">💡 Spiegami meglio</button>` : ''}</div>
         </div>
         <div style="text-align:right">
           <div class="err-meta">${e.score != null ? 'voto ' + e.score + '/10 · ' : ''}${e.count}× · ${new Date(e.ts).toLocaleDateString('it-IT')}</div>
@@ -1565,7 +1639,7 @@ window.__stableStr = function stable(v) {
   return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
 };
 
-console.log('[Version] English Practice · Frasi v1.32 · 16 dicembre 2026');
+console.log('[Version] English Practice · Frasi v1.33 · 17 dicembre 2026');
 if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) document.body.classList.add('no-speech');
 if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
 fillRules();
