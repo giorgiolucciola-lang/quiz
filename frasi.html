@@ -254,7 +254,7 @@
 <body>
 
 <nav>
-  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi<span class="nav-ver">v1.34</span></span>
+  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi<span class="nav-ver">v1.35</span></span>
   <div class="nav-tabs">
     <button class="tab-btn active" onclick="showSection('ex', this)">Esercizi</button>
     <button class="tab-btn" onclick="showSection('err', this)">Errori <span id="nav-err"></span></button>
@@ -342,7 +342,7 @@
   </div>
 </div>
 
-<div class="app-footer">English Practice · Frasi · v1.34 · 17 dicembre 2026 · Inglese americano come riferimento (le forme britanniche restano giuste)</div>
+<div class="app-footer">English Practice · Frasi · v1.35 · 17 dicembre 2026 · L'ultima riga di ogni testo resta visibile finché non premi Avanti</div>
 
 <script src="frasi-data.js?v=1.34"></script>
 <script src="score.js?v=1"></script>
@@ -1114,8 +1114,12 @@ function finish(q, user, r) {
     updateFmHead();
     const a = document.getElementById('ans');
     a.readOnly = false; a.value = ''; a.className = 'answer';
-    a.placeholder = ok ? 'Avanti tra un attimo…' : 'Tasto Invio o «Avanti →» per la frase successiva';
-    if (ok) {
+    // Ultima riga di un testo: niente passaggio automatico, così vedi con calma il risultato
+    const lastLine = q.t === 'text' && q.line === q.item.lines.length - 1;
+    a.placeholder = ok && !lastLine ? 'Avanti tra un attimo…' : lastLine ? 'Testo finito: tasto Invio o «Avanti →» per continuare' : 'Tasto Invio o «Avanti →» per la frase successiva';
+    if (ok && lastLine) {
+      fb('correct', msgs[r.verdict] || 'Giusta! ✓');
+    } else if (ok) {
       fb('correct', msgs[r.verdict] || 'Giusta! ✓');
       autoNextTimer = setTimeout(() => { if (answered && currentResult && currentResult.q.key === q.key) nextItem(); }, 1300);
     } else if (r.source === 'ai') {
@@ -1640,7 +1644,7 @@ window.__stableStr = function stable(v) {
   return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
 };
 
-console.log('[Version] English Practice · Frasi v1.34 · 17 dicembre 2026');
+console.log('[Version] English Practice · Frasi v1.35 · 17 dicembre 2026');
 if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) document.body.classList.add('no-speech');
 if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
 fillRules();
