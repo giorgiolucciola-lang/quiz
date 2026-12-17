@@ -254,7 +254,7 @@
 <body>
 
 <nav>
-  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi<span class="nav-ver">v1.37</span></span>
+  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi<span class="nav-ver">v1.38</span></span>
   <div class="nav-tabs">
     <button class="tab-btn active" onclick="showSection('ex', this)">Esercizi</button>
     <button class="tab-btn" onclick="showSection('err', this)">Errori <span id="nav-err"></span></button>
@@ -342,7 +342,7 @@
   </div>
 </div>
 
-<div class="app-footer">English Practice · Frasi · v1.37 · 17 dicembre 2026 · Correzioni di Claude coerenti (la versione corretta applica tutti gli errori indicati); «terzo condizionale» al posto di «terzo tipo»</div>
+<div class="app-footer">English Practice · Frasi · v1.38 · 17 dicembre 2026 · Scartate le frasi generate con la struttura sbagliata (es. 3° condizionale sotto il 2°); correzioni di Claude coerenti</div>
 
 <script src="frasi-data.js?v=1.37"></script>
 <script src="score.js?v=1"></script>
@@ -494,8 +494,21 @@ function textSeen(t) { return t.lines.some((_, i) => isSeen(t.id + '#' + i)); }
 function itemSeen(x) { return x.t === 'text' ? textSeen(x) : isSeen(x.id); }
 
 // Tutte le voci (scritte o generate) che corrispondono alla scelta dei menu
+// Controllo delle frasi Focus generate da Claude: scarta quelle che non usano la struttura del tasto
+// (es. un terzo condizionale finito sotto «Secondo condizionale»). Le frasi scritte a mano non vengono toccate.
+const IT_COND_PAST = /\b(avrei|avresti|avrebbe|avremmo|avreste|avrebbero|sarei|saresti|sarebbe|saremmo|sareste|sarebbero)\s+(\w+(ato|ata|ati|ate|uto|uta|uti|ute|ito|ita|iti|ite|tto|tta|tti|tte|sto|sta|sti|ste|so|sa|si|se))\b/i;
+const IT_SE_PAST = /\bse\b[^,.;]*\b(avessi|avesse|avessimo|aveste|avessero|fossi|fosse|fossimo|foste|fossero)\s+(?!estate\b|sicuro\b|sicura\b|ricco\b|ricca\b)(\w+(ato|ata|ati|ate|uto|uta|uti|ute|ito|ita|iti|ite|tto|tta|tti|tte|sto|sta|sti|ste|so|sa|si|se))\b/i;
+const EN_MODAL_PAST = /\b(would|could|might)(n't| not)?\b[^.?!,]{0,25}\bhave\s+(been|\w+ed|\w+en|done|gone|met|had|said|come|got|known|made|lost|left|found|told|won|bought|thought|brought|kept|slept|spent|sent|sold|felt|heard|paid|put|read|run|set|sat|stood|understood|taught)\b|'d\s+have\s+\w+/i;
+function focusOk(x) {
+  if (!x.gen || x.t !== 'focus') return true;
+  const it = x.it || '', en = (x.en && x.en[0]) || '';
+  if (x.focus === 'c2') return !IT_COND_PAST.test(it) && !IT_SE_PAST.test(it) && !EN_MODAL_PAST.test(en);
+  if (x.focus === 'c3') return EN_MODAL_PAST.test(en) && /\bhad(n't)?\b|'d\b/i.test(en);
+  if (x.focus === 'mix') return /\bif\b/i.test(en) && /\bwould|could|might|'d\b/i.test(en);
+  return true;
+}
 function poolFor(type, rule) {
-  if (type === 'focus') return FRASI_ALL.filter(x => x.t === 'focus' && x.focus === rule);
+  if (type === 'focus') return FRASI_ALL.filter(x => x.t === 'focus' && x.focus === rule && focusOk(x));
   if (type === 'text') return FRASI_ALL.filter(x => x.t === 'text');
   if (type === 'mix') return FRASI_ALL.filter(x => x.t === 'idiom' || x.t === 'gram' || x.t === 'speak');
   return FRASI_ALL.filter(x => x.t === type && (type !== 'gram' || rule === 'all' || x.rule === rule));
@@ -565,6 +578,11 @@ Every item must be NEW: never repeat, translate back, or closely paraphrase any 
 Vary topics a lot (home, family, work, travel, shopping, health, food, feelings, hobbies, weather, money, technology, friends, school, sport, neighbours, bureaucracy...), people, tenses and length (6 to 16 words).
 The Italian must be natural everyday Italian. The English must be correct, natural, modern AMERICAN English (American spelling, vocabulary and usage: apartment, store, check, gotten, vacation, color...); set stories in the USA or Italy, money in dollars or euros. In 'en' give 1 to 3 accepted translations, the most natural first.`;
 
+const FOCUS_IT_HINT = {
+  c2: ' SECOND conditional ONLY: Italian se + congiuntivo imperfetto (se avessi, se fossi, se potessi) and condizionale presente (farei, sarei, potrei). NEVER a past hypothesis: no se avessi fatto, no avrei fatto, no would have.',
+  c3: ' THIRD conditional ONLY: Italian se + congiuntivo trapassato (se avessi fatto, se fossi andato) and condizionale passato (avrei fatto, sarei andato); English if + had + past participle, would have + past participle.',
+  mix: ' MIXED conditional ONLY: one half about the past and the other about the present (e.g. se avessi studiato, adesso sarei...; se fossi più alto, sarei entrato...).'
+};
 function genSpec(type, focus) {
   if (type === 'idiom') return {
     what: 'common English idioms or fixed expressions, each with its usual Italian equivalent',
@@ -585,7 +603,7 @@ function genSpec(type, focus) {
   if (type === 'focus') {
     const f = FRASI_FOCUS_INFO[focus];
     return {
-      what: `Italian sentences to translate that practise ${f.en}. Every reference translation MUST use this structure`,
+      what: `Italian sentences to translate that practise ${f.en}. Every reference translation MUST use this structure, and the Italian sentence must naturally require it and no other structure.${FOCUS_IT_HINT[focus] || ''}`,
       shape: `{"it":"Italian sentence","en":["English translation using the structure","variant"]}`,
       existing: FRASI_ALL.filter(x => x.t === 'focus' && x.focus === focus).map(x => x.it) };
   }
@@ -619,6 +637,7 @@ ${spec.existing.map(s => '- ' + s).join('\n')}`;
   const out = [];
   arr.forEach((x, i) => {
     if (!validGen(type, x)) return;
+    if (type === 'focus' && !focusOk({ gen:1, t:'focus', focus, it:x.it, en:x.en })) { console.warn('[Nuove frasi] scartata, struttura sbagliata:', x.it); return; }
     const k = keyOf(x); if (known.has(k)) return;
     if (knownEn && knownEn.has(norm(x.en[0]))) return;
     known.add(k); if (knownEn) knownEn.add(norm(x.en[0]));
@@ -1659,7 +1678,7 @@ window.__stableStr = function stable(v) {
   return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
 };
 
-console.log('[Version] English Practice · Frasi v1.37 · 17 dicembre 2026');
+console.log('[Version] English Practice · Frasi v1.38 · 17 dicembre 2026');
 if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) document.body.classList.add('no-speech');
 if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
 fillRules();
