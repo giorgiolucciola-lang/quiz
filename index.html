@@ -526,7 +526,7 @@
 </div>
 
 <div class="app-footer">
-  English Practice · v1.18 · 17 dicembre 2026 · Inglese americano come risposta principale (le forme britanniche restano giuste)
+  English Practice · v1.19 · 17 dicembre 2026 · Voce più lenta; velocità e americano/britannico si scelgono in Frasi → Impostazioni
   <div><button class="info-toggle-btn" onclick="toggleInfoPanel()" id="info-toggle-btn">ⓘ Info tecniche / dove sono i dati</button></div>
   <div class="info-panel" id="info-panel">
     <h3>App</h3>
@@ -1288,10 +1288,11 @@ function speakText(text, btn) {
   window.speechSynthesis.cancel();
   if(currentSpeakBtn) currentSpeakBtn.classList.remove('playing');
   const u = new SpeechSynthesisUtterance(text);
-  u.lang='en-US'; u.rate=0.85; u.pitch=0.9;
+  const __uk = localStorage.getItem('ep_variant') === 'uk'; const __r = parseFloat(localStorage.getItem('ep_voice_rate'));
+  u.lang = __uk ? 'en-GB' : 'en-US'; u.rate = (__r >= 0.4 && __r <= 1.2) ? __r : 0.72; u.pitch = 0.9; // voce e velocità scelte in Frasi → Impostazioni
   const voices = window.speechSynthesis.getVoices();
   // Preferisci voce femminile en-US
-  const femaleVoice = voices.find(v => v.lang === 'en-US' && /allison|female|samantha|karen|victoria|moira|fiona|serena|zira|susan|amy|emma|joanna|salli|kimberly|kendra/i.test(v.name))
+  const femaleVoice = (__uk ? voices.find(v => v.lang === 'en-GB' && /serena|kate|stephanie|martha|libby|sonia|amy|emma|female/i.test(v.name)) : null) || voices.find(v => v.lang === 'en-US' && /allison|female|samantha|karen|victoria|moira|fiona|serena|zira|susan|amy|emma|joanna|salli|kimberly|kendra/i.test(v.name))
     || voices.find(v => v.lang === 'en-GB' && /female|kate|amy/i.test(v.name))
     || voices.find(v => v.lang.startsWith('en') && /female|samantha|karen/i.test(v.name))
     || voices.find(v => v.lang === 'en-US')
@@ -1552,7 +1553,7 @@ function toggleInfoPanel() {
 }
 
 // Init
-console.log('[Version] English Practice v1.18 · 17 dicembre 2026 · Inglese americano');
+console.log('[Version] English Practice v1.19 · 17 dicembre 2026 · Voce');
 window.speechSynthesis.onvoiceschanged = () => {};
 if (!isSpeechSupported()) document.body.classList.add('no-speech');
 updateNavScore();

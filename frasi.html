@@ -199,6 +199,38 @@
   .score { font-size:13px; font-weight:600; color:var(--text2); margin-left:8px; white-space:nowrap; }
   .tl .errs li { font-size:13px; }
 
+  /* QUADERNO */
+  .q-toolbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+  .q-toolbar input { flex:1; min-width:160px; padding:8px 14px; background:var(--surface); border:1px solid var(--border2); border-radius:var(--radius); font-family:'Outfit',sans-serif; font-size:14px; outline:none; }
+  .q-count { font-size:12px; color:var(--text3); margin:0 0 12px; }
+  .q-card { background:var(--surface); border:1px solid var(--border); border-left:4px solid #e3cf8f; border-radius:var(--radius); padding:14px 18px; margin-bottom:10px; }
+  .q-card.known { border-left-color:var(--green-border); }
+  .q-top { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:6px; }
+  .tag-q { background:#fffbeb; color:#8a6d12; border:1px solid #e3cf8f; }
+  .q-cat { font-size:11px; color:var(--text3); }
+  .q-known { font-size:11px; color:var(--green); font-weight:600; margin-left:auto; }
+  .q-en { font-size:17px; line-height:1.5; color:var(--text); flex:1; }
+  .qhl { background:#fde68a; color:#1a1814; border-radius:4px; padding:1px 3px; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+  .qgap { color:#9a7b1c; font-weight:700; letter-spacing:1px; }
+  .q-card .row-audio, #qreveal .row-audio { display:flex; gap:10px; align-items:center; }
+  .q-it { font-size:14px; color:var(--text2); margin-top:4px; }
+  .q-note { font-size:13px; color:var(--text3); margin-top:3px; font-style:italic; }
+  .q-actions { display:flex; gap:16px; margin-top:8px; flex-wrap:wrap; }
+  .q-edit { display:flex; flex-wrap:wrap; gap:5px; flex:1; }
+  .qw { border:1px solid var(--border2); background:var(--surface2); border-radius:6px; padding:4px 8px; font-family:inherit; font-size:15px; cursor:pointer; }
+  .qw.on { background:#fde68a; border-color:#e3b866; font-weight:600; }
+  .star-btn { border-color:#e3cf8f; color:#8a6d12; }
+  .star-btn.on { background:#fffbeb; }
+  /* RIVEDI LE FRASI PRECEDENTI */
+  .prev-btn { font-size:12px; padding:3px 10px; border-radius:20px; border:1px solid var(--border2); background:var(--surface); color:var(--text2); font-family:inherit; cursor:pointer; }
+  .prev-btn:hover { border-color:var(--accent); color:var(--accent); }
+  #hist-panel { display:none; position:fixed; inset:0; background:rgba(26,24,20,.45); z-index:500; overflow-y:auto; padding:30px 14px; }
+  #hist-panel.open { display:block; }
+  #hist-panel .hp-box { max-width:720px; margin:0 auto; background:var(--surface); border-radius:14px; padding:20px 22px; box-shadow:0 10px 40px rgba(0,0,0,.25); }
+  #hist-panel .hp-head { display:flex; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+  #hist-panel .hp-head strong { font-family:'Lora',serif; color:var(--accent); font-weight:500; font-size:17px; }
+  #hist-pos { font-size:12px; color:var(--text3); flex:1; }
+  .hist-it { font-family:'Lora',serif; font-size:22px; line-height:1.35; }
   .app-footer { text-align:center; padding:32px 24px 24px; font-size:12px; color:var(--text3); border-top:1px solid var(--border); margin-top:40px; }
 
   /* Righe dei testi: risultato direttamente nella riga */
@@ -254,13 +286,14 @@
 <body>
 
 <nav>
-  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi<span class="nav-ver">v1.38</span></span>
+  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi<span class="nav-ver">v1.39</span></span>
   <div class="nav-tabs">
     <button class="tab-btn active" onclick="showSection('ex', this)">Esercizi</button>
     <button class="tab-btn" onclick="showSection('err', this)">Errori <span id="nav-err"></span></button>
-    <button class="tab-btn" onclick="showSection('set', this)">Impostazioni</button>
+    <button class="tab-btn" id="tab-quad" onclick="showSection('quad', this)">📒 Quaderno <span id="nav-quad"></span></button>
+    <button class="tab-btn" id="tab-set" onclick="showSection('set', this)">Impostazioni</button>
   </div>
-  <span id="ai-badge" onclick="showSection('set', document.querySelectorAll('.tab-btn')[2])" title="Correzione con Claude">Claude: spento</span>
+  <span id="ai-badge" onclick="showSection('set', document.getElementById('tab-set'))" title="Correzione con Claude">Claude: spento</span>
   <div id="sync-status" title="Sincronizzazione tra dispositivi"><span id="sync-dot"></span><span id="sync-label">sync...</span></div>
 </nav>
 
@@ -280,7 +313,7 @@
   </div>
   <div class="focus-row" id="focus-row"></div>
   <div class="round-bar">
-    <span id="round-pos">—</span>
+    <span><span id="round-pos">—</span> <button class="prev-btn" id="prev-btn" onclick="openHist()" style="display:none" title="Rivedi le frasi che hai già fatto">↶ Frasi precedenti</button></span>
     <span>
       <span class="pill"><i style="background:#22c55e"></i><span id="round-ok">0</span></span>
       &nbsp;<span class="pill" title="Sbagliate ma comprensibili"><i style="background:#f59e0b"></i><span id="round-un">0</span></span>
@@ -310,8 +343,53 @@
   <div style="margin-top:16px;"><button class="link" onclick="clearErrors()">Azzera tutti gli errori delle frasi</button></div>
 </div>
 
+<!-- QUADERNO -->
+<div class="section" id="sec-quad">
+  <div id="quad-browse">
+    <div class="q-toolbar">
+      <input type="text" id="quad-search" placeholder="Cerca in italiano o inglese…" oninput="renderQuad()">
+      <button class="btn primary" onclick="startQuadReview()">▶ Ripassa</button>
+      <select id="quad-mode" title="Come ripassare"><option value="full">Frase intera</option><option value="hl">Solo l'evidenziato</option></select>
+    </div>
+    <div class="q-toolbar">
+      <select id="quad-cat" onchange="renderQuad()"><option value="all">Tutte le situazioni</option></select>
+      <select id="quad-type" onchange="renderQuad()"><option value="all">Tutti i tipi</option></select>
+      <select id="quad-state" onchange="renderQuad()"><option value="all">Tutte</option><option value="todo">Da imparare</option><option value="known">Imparate</option><option value="mine">Salvate da me</option></select>
+    </div>
+    <div class="q-count" id="quad-count"></div>
+    <div id="quad-list"></div>
+    <p class="next-hint" style="margin-top:14px">Per aggiungere una frase: negli esercizi, dopo la correzione, premi <strong>☆ Salva nel quaderno</strong>. Claude evidenzia il pezzo da imparare; con <strong>✎ Evidenzia</strong> puoi cambiarlo. Il ripasso usa i filtri scelti qui sopra.</p>
+  </div>
+  <div id="quad-review"></div>
+</div>
+
+<!-- RIVEDI LE FRASI PRECEDENTI -->
+<div id="hist-panel" onclick="if (event.target === this) closeHist()">
+  <div class="hp-box">
+    <div class="hp-head">
+      <strong>Frasi precedenti</strong><span id="hist-pos"></span>
+      <button class="btn small" id="hist-prev" onclick="moveHist(-1)">← Prima</button>
+      <button class="btn small" id="hist-next" onclick="moveHist(1)">Dopo →</button>
+      <button class="btn small primary" onclick="closeHist()">Torna all'esercizio</button>
+    </div>
+    <div id="hist-body"></div>
+  </div>
+</div>
+
 <!-- IMPOSTAZIONI -->
 <div class="section" id="sec-set">
+  <div class="set-card">
+    <h3>Voce e tipo di inglese</h3>
+    <div class="set-row" style="margin-bottom:10px">
+      <label for="variant-select" style="font-size:14px;color:var(--text2);min-width:150px">Inglese di riferimento</label>
+      <select id="variant-select" onchange="setVariant(this.value)"><option value="us">🇺🇸 Americano</option><option value="uk">🇬🇧 Britannico</option></select>
+    </div>
+    <div class="set-row">
+      <label for="rate-select" style="font-size:14px;color:var(--text2);min-width:150px">Velocità della voce</label>
+      <select id="rate-select" onchange="setRate(this.value)"><option value="0.6">Lenta</option><option value="0.72">Un po' lenta</option><option value="0.85">Normale</option><option value="1">Veloce</option></select>
+    </div>
+    <p style="margin-top:10px;font-size:13px;color:var(--text3)">Il tipo di inglese cambia la voce e il modo in cui Claude corregge e scrive le frasi nuove (le varianti dell'altro tipo restano sempre giuste). Valgono per tutta l'app, su questo dispositivo.</p>
+  </div>
   <div class="set-card">
     <h3>Correzione con Claude</h3>
     <p>Quando la tua risposta non coincide con una delle mie, l'app la manda a Claude, che la giudica come farebbe un insegnante: accetta le varianti corrette, ti dà la versione corretta e ti spiega l'errore in italiano. Le risposte hanno quattro livelli: <strong>giusta</strong>, <strong>quasi perfetta</strong> (piccola svista, conta come giusta), <strong>sbagliata ma comprensibile</strong> (un inglese ti capirebbe, ma finisce negli errori da ripassare) e <strong>sbagliata</strong>. Ogni errore viene classificato come <strong>lieve</strong> (svista che non cambia il senso), <strong>medio</strong> (inglese scorretto ma il senso arriva) o <strong>grave</strong> (il senso cambia o non si capisce), e la frase riceve un voto da 0 a 10. Il giudizio è tarato per un principiante: conta soprattutto la grammatica, il lessico solo quando la parola è sbagliata, non quando è solo meno elegante.</p>
@@ -337,14 +415,15 @@
   </div>
   <div class="set-card">
     <h3>Dati</h3>
-    <p>Contenuti: <code>frasi-data.js</code> (60 espressioni, 100 frasi di grammatica, 80 frasi del parlato, 15 testi, 240 frasi di focus: 40 per ognuna delle 6 strutture), più quelle nuove scritte da Claude quando finiscono (<code>ep_frasi_gen</code>, sincronizzate). <strong>Ogni frase compare una volta sola</strong>: solo «Ripassa gli errori» ripropone quelle sbagliate. Progressi ed errori: <code>ep_frasi_stats</code>, <code>ep_frasi_errors</code>, sincronizzati su Firebase nel documento <code>sync/giorgio_frasi</code>. Il giro in corso (<code>ep_frasi_session</code>) resta sul dispositivo.</p>
+    <p>Contenuti: <code>frasi-data.js</code> (60 espressioni, 100 frasi di grammatica, 80 frasi del parlato, 15 testi, 240 frasi di focus: 40 per ognuna delle 6 strutture), più quelle nuove scritte da Claude quando finiscono (<code>ep_frasi_gen</code>, sincronizzate). <strong>Ogni frase compare una volta sola</strong>: solo «Ripassa gli errori» ripropone quelle sbagliate. Quaderno: <code>quaderno-data.js</code> (150 espressioni americane di partenza) + le tue (<code>ep_frasi_quad</code>, sincronizzato). Frasi precedenti: <code>ep_frasi_hist</code> (ultime 40, solo su questo dispositivo). Progressi ed errori: <code>ep_frasi_stats</code>, <code>ep_frasi_errors</code>, sincronizzati su Firebase nel documento <code>sync/giorgio_frasi</code>. Il giro in corso (<code>ep_frasi_session</code>) resta sul dispositivo.</p>
     <p style="margin-top:8px;"><button class="link" onclick="resetStats()">Azzera i progressi delle frasi</button></p>
   </div>
 </div>
 
-<div class="app-footer">English Practice · Frasi · v1.38 · 17 dicembre 2026 · Scartate le frasi generate con la struttura sbagliata (es. 3° condizionale sotto il 2°); correzioni di Claude coerenti</div>
+<div class="app-footer">English Practice · Frasi · v1.39 · 17 dicembre 2026 · Quaderno delle espressioni, frasi precedenti, voce più lenta, scelta americano/britannico</div>
 
 <script src="frasi-data.js?v=1.37"></script>
+<script src="quaderno-data.js?v=1.39"></script>
 <script src="score.js?v=1"></script>
 <script>
 // ════════════════════════════════════════════════════════════
@@ -551,7 +630,7 @@ function showExhausted(type, err) {
     ? `Hai già visto ${what} di questo tipo e Claude non è riuscito a scriverne di nuove (${esc(err)}).`
     : `Hai già visto ${what} di questo tipo: non te ne ripropongo nessuna.<br>Per averne di nuove accendi la correzione con Claude: le scriverà lui, sempre diverse.`;
   document.getElementById('card').innerHTML = `<div class="done-box"><h2>Frasi nuove finite</h2><p>${msg}</p>
-    ${err ? '<button class="btn primary" onclick="newRound()">Riprova</button>' : `<button class="btn primary" onclick="showSection('set', document.querySelectorAll('.tab-btn')[2])">Accendi Claude</button>`}
+    ${err ? '<button class="btn primary" onclick="newRound()">Riprova</button>' : `<button class="btn primary" onclick="showSection('set', document.getElementById('tab-set'))">Accendi Claude</button>`}
     ${Object.values(errors).some(e => !e.resolved) ? ' <button class="btn" onclick="startReview()">Ripassa gli errori</button>' : ''}</div>`;
 }
 
@@ -1100,6 +1179,7 @@ function finish(q, user, r) {
   if (ok) session.ok++; else if (und) session.und = (session.und || 0) + 1; else session.ko++;
   session.results[q.key] = { ok, your:user, v:r.verdict };
   currentResult.voto = votoOf(r); addVoto(currentResult.voto, 1);
+  pushHist(q, user, r, false);
 
   // Errori
   if (!ok) addError(q, user, r);
@@ -1128,6 +1208,7 @@ function finish(q, user, r) {
   html += altHtml(q);
   if (!ok && r.source === 'ai') html += `<div class="self-btns"><button class="btn small" onclick="overrideCorrect()">Non sono d'accordo: segna come giusta</button></div>`;
   if (aiEnabled()) html += `<div id="more-wrap">${moreBtnHtml('askMore()')}</div>`;
+  html += `<div class="self-btns">${quadStarBtn(fullEnglish(q))}</div>`;
   document.getElementById('reveal').innerHTML = `<div class="reveal ${cls}">${html}</div>`;
   setButtons('done');
   updateRoundBar();
@@ -1169,6 +1250,7 @@ function overrideCorrect() {
   if (currentResult.ok) return;
   if (window.epScore) epScore.add(1);
   addVoto(10 - (currentResult.voto || 0), 0); currentResult.voto = 10;
+  if (hist.length && hist[hist.length - 1].key === q.key && hist[hist.length - 1].r) { hist[hist.length - 1].r.verdict = 'correct'; saveJSON('ep_frasi_hist', hist); }
   const s = stats[q.key]; if (s) { s.ko = Math.max(0, s.ko - 1); s.ok++; s.t = Date.now(); saveStats(); }
   if (currentResult.r && currentResult.r.verdict === 'understood') session.und = Math.max(0, (session.und || 0) - 1);
   else session.ko = Math.max(0, session.ko - 1);
@@ -1231,6 +1313,7 @@ async function askMore() {
   try {
     const text = await fetchMore({ it: q.t === 'gram' ? q.item.s + ' (' + q.item.it + ')' : q.it, ref: fullEnglish(q), your: user, fix: r.corrected || '', already: alreadySaid(r, ruleText(q)) });
     currentResult.more = text;
+    if (hist.length && hist[hist.length - 1].key === q.key) updateHistLast({ more: text });
     if (errors[q.key] && !errors[q.key].resolved) { errors[q.key].more = text; saveErrors(); }
     if (currentResult && currentResult.q.key === q.key) wrap.innerHTML = moreBoxHtml(text);
   } catch (e) {
@@ -1249,6 +1332,295 @@ async function askMoreErr(key, btn) {
   } catch (err) {
     box.innerHTML = `<span class="next-hint">Claude non ha risposto (${esc(err.message || err)}).</span>`;
   }
+}
+
+// ════════════════════════════════════════════════════════════
+//  VOCE E VARIANTE DI INGLESE (v1.39)
+//  ep_variant = 'us' (americano, predefinito) | 'uk' (britannico) · ep_voice_rate = velocità della voce
+//  Valgono per tutte le pagine dell'app, solo su questo dispositivo.
+// ════════════════════════════════════════════════════════════
+function getVariant() { return localStorage.getItem('ep_variant') === 'uk' ? 'uk' : 'us'; }
+function getRate() { const r = parseFloat(localStorage.getItem('ep_voice_rate')); return r >= 0.4 && r <= 1.2 ? r : 0.72; }
+function adaptVariant(sys) {
+  if (getVariant() !== 'uk') return sys;
+  return sys
+    .replace(/The student learns AMERICAN English: write 'corrected' and every English example in American spelling and vocabulary \(color, apartment, check, gotten, vacation\.\.\.\)\./, "The student learns BRITISH English: write 'corrected' and every English example in British spelling and vocabulary (colour, flat, bill, got, holiday...).")
+    .replace(/British vs American spelling or vocabulary \(British forms are correct: never count them as errors; at most mention the American form in the explanation\)/, 'British vs American spelling or vocabulary (American forms are correct: never count them as errors; at most mention the British form in the explanation)')
+    .replace(/modern AMERICAN English \(American spelling, vocabulary and usage: apartment, store, check, gotten, vacation, color\.\.\.\); set stories in the USA or Italy, money in dollars or euros/, 'modern BRITISH English (British spelling, vocabulary and usage: flat, shop, bill, got, holiday, colour...); set stories in the UK or Italy, money in pounds or euros')
+    .replace(/Use American English in examples\./, 'Use British English in examples.')
+    .replace(/natural modern AMERICAN English/g, 'natural modern BRITISH English');
+}
+function setVariant(v) { localStorage.setItem('ep_variant', v === 'uk' ? 'uk' : 'us'); renderVoiceSettings(); }
+function setRate(v) { localStorage.setItem('ep_voice_rate', String(v)); renderVoiceSettings(); speakText(getVariant() === 'uk' ? 'Hello! This is how fast I speak now.' : 'Hi! This is how fast I speak now.', null); }
+function renderVoiceSettings() {
+  const v = document.getElementById('variant-select'), r = document.getElementById('rate-select');
+  if (v) v.value = getVariant();
+  if (r) { const cur = getRate(); r.value = [0.6, 0.72, 0.85, 1].reduce((a, b) => Math.abs(b - cur) < Math.abs(a - cur) ? b : a); }
+}
+
+// ════════════════════════════════════════════════════════════
+//  RIVEDI LE FRASI PRECEDENTI (v1.39)
+//  Le ultime 40 frasi risposte o saltate restano consultabili (solo su questo dispositivo).
+// ════════════════════════════════════════════════════════════
+let hist = loadJSON('ep_frasi_hist', []); if (!Array.isArray(hist)) hist = [];
+let histPos = -1;
+function pushHist(q, user, r, skipped) {
+  hist.push({ key:q.key, t:q.t, it: q.t === 'gram' ? q.item.it : q.it, gs: q.t === 'gram' ? q.item.s : '', en: fullEnglish(q), alt: q.t === 'gram' ? [] : q.en.slice(1, 3),
+              user: user || '', skipped: !!skipped, ts: Date.now(), rule: ruleText(q),
+              r: r ? { verdict:r.verdict, corrected:r.corrected || '', explanation:r.explanation || '', errs:r.errs || [], score:r.score, source:r.source } : null });
+  if (hist.length > 40) hist = hist.slice(-40);
+  saveJSON('ep_frasi_hist', hist); updatePrevBtn();
+}
+function updateHistLast(patch) { if (hist.length) { Object.assign(hist[hist.length - 1], patch); saveJSON('ep_frasi_hist', hist); } }
+function updatePrevBtn() {
+  const b = document.getElementById('prev-btn'); if (!b) return;
+  b.style.display = hist.length ? '' : 'none';
+}
+function openHist() {
+  if (!hist.length) return;
+  // Se la frase corrente è già corretta, la «precedente» è quella prima
+  const cur = currentResult && hist.length && hist[hist.length - 1].key === currentResult.q.key;
+  histPos = hist.length - 1 - (cur && hist.length > 1 ? 1 : 0);
+  renderHist();
+  document.getElementById('hist-panel').classList.add('open');
+}
+function closeHist() { document.getElementById('hist-panel').classList.remove('open'); }
+function moveHist(d) { histPos = Math.max(0, Math.min(hist.length - 1, histPos + d)); renderHist(); }
+function renderHist() {
+  const h = hist[histPos]; if (!h) return;
+  const vmsg = { correct:'Giusta ✓', minor:'Quasi perfetta ✓', understood:'Sbagliata ma comprensibile ≈', wrong:'Sbagliata ✗' };
+  const v = h.skipped ? 'Saltata' : h.r ? (vmsg[h.r.verdict] || '') : '';
+  const cls = h.skipped ? 'neutral' : !h.r ? 'neutral' : h.r.verdict === 'correct' ? 'ok' : h.r.verdict === 'minor' ? 'mi' : h.r.verdict === 'understood' ? 'un' : 'ko';
+  let body = `<div class="hist-it">${esc(h.it)}</div>${h.gs ? `<div class="q-sub">${esc(h.gs)}</div>` : ''}`;
+  body += `<div class="feedback ${cls === 'ok' ? 'correct' : cls === 'mi' ? 'minor' : cls === 'un' ? 'understood' : cls === 'ko' ? 'wrong' : 'wait'}" style="margin:8px 0">${esc(v)}${h.r && h.r.score != null && h.r.source === 'ai' ? ` <span class="score">voto ${h.r.score}/10</span>` : ''}</div>`;
+  let inner = '';
+  if (h.user && !h.skipped && h.r && h.r.verdict !== 'correct') {
+    const target = h.r.corrected && h.r.source === 'ai' ? h.r.corrected : h.en;
+    const d = wordDiff(h.user, target);
+    inner += `<span class="lbl">La tua risposta</span><div>${d.a}</div><span class="lbl">Versione corretta</span><div class="en">${d.b}</div>`;
+  } else if (h.user) inner += `<span class="lbl">La tua risposta</span><div>${esc(h.user)}</div>`;
+  if (h.r && h.r.errs && h.r.errs.length) inner += `<span class="lbl">Errori, dal più grave</span>${errsHtml(h.r.errs, null)}`;
+  if (h.r && h.r.explanation) inner += `<span class="lbl">Nota</span><div class="why">${esc(h.r.explanation)}</div>`;
+  if (h.rule) inner += `<span class="lbl">Regola</span><div class="why">${esc(h.rule)}</div>`;
+  inner += `<span class="lbl">Versione di riferimento</span><div class="row-audio"><span class="en">${esc(h.en)}</span><button class="round-btn" type="button" onclick="speakText(hist[histPos].en, this)" title="Ascolta">${ICON_PLAY}</button></div>`;
+  if (h.alt && h.alt.length) inner += `<span class="lbl">Altre versioni giuste</span><div class="alt">${h.alt.map(esc).join('<br>')}</div>`;
+  inner += `<div id="hist-more">${h.more ? moreBoxHtml(h.more) : aiEnabled() ? moreBtnHtml('askMoreHist()') : ''}</div>`;
+  inner += `<div class="self-btns">${quadStarBtn(h.en)}</div>`;
+  document.getElementById('hist-body').innerHTML = body + `<div class="reveal ${cls}">${inner}</div>`;
+  document.getElementById('hist-pos').textContent = `${hist.length - histPos === 1 ? 'Ultima frase' : (hist.length - histPos) + 'ª frase fa'} · ${histPos + 1} di ${hist.length}`;
+  document.getElementById('hist-prev').disabled = histPos <= 0;
+  document.getElementById('hist-next').disabled = histPos >= hist.length - 1;
+}
+async function askMoreHist() {
+  const h = hist[histPos], box = document.getElementById('hist-more'); if (!h || !box) return;
+  box.innerHTML = '<span class="next-hint"><span class="spinner"></span>Claude sta preparando la spiegazione…</span>';
+  try {
+    h.more = await fetchMore({ it: h.it, ref: h.en, your: h.user, fix: h.r && h.r.corrected, already: alreadySaid(h.r, h.rule) });
+    saveJSON('ep_frasi_hist', hist);
+    if (errors[h.key] && !errors[h.key].resolved && !errors[h.key].more) { errors[h.key].more = h.more; saveErrors(); }
+    box.innerHTML = moreBoxHtml(h.more);
+  } catch (e) { box.innerHTML = `<span class="next-hint">Claude non ha risposto (${esc(e.message || e)}).</span>`; }
+}
+
+// ════════════════════════════════════════════════════════════
+//  QUADERNO DELLE ESPRESSIONI (v1.39)
+//  Raccolta iniziale (quaderno-data.js) + le frasi che salvi tu con ☆.
+//  Si salva la frase intera; il pezzo da imparare è evidenziato (proposto da Claude, modificabile).
+//  ep_frasi_quad = { id: voce } sincronizzato (sync/giorgio_frasi, campo quad):
+//  per le voci della raccolta iniziale si salvano solo le modifiche (imparata, nascosta, evidenziato, ripasso).
+// ════════════════════════════════════════════════════════════
+let quad = loadJSON('ep_frasi_quad', {}); if (!quad || typeof quad !== 'object' || Array.isArray(quad)) quad = {};
+const QUAD_BY_ID = {}; (typeof QUAD_BASE !== 'undefined' ? QUAD_BASE : []).forEach(x => QUAD_BY_ID[x.id] = x);
+const MY_CAT = 'Le mie frasi';
+function saveQuad() { saveJSON('ep_frasi_quad', quad); cloudSync(); }
+function mergeQuad(remote) {
+  if (!remote || typeof remote !== 'object') return false;
+  let ch = false;
+  Object.keys(remote).forEach(k => { const r = remote[k]; if (r && (!quad[k] || (r.t || 0) > (quad[k].t || 0))) { quad[k] = r; ch = true; } });
+  if (ch) { saveJSON('ep_frasi_quad', quad); if (document.getElementById('sec-quad').classList.contains('active') && !quadRev) renderQuad(); updateQuadBadge(); }
+  return ch;
+}
+function quadItem(id) {
+  const b = QUAD_BY_ID[id], o = quad[id] || {};
+  if (b) return { ...b, ...o, id, base:true };
+  return o.en ? { ...o, id } : null;
+}
+function quadAll() {
+  const ids = [...Object.keys(QUAD_BY_ID), ...Object.keys(quad).filter(k => !QUAD_BY_ID[k])];
+  return ids.map(quadItem).filter(x => x && !x.hidden);
+}
+function quadTouch(id, patch) { quad[id] = { ...(quad[id] || {}), ...patch, t: Date.now() }; saveQuad(); }
+function updateQuadBadge() {
+  const el = document.getElementById('nav-quad'); if (!el) return;
+  const mine = Object.values(quad).filter(x => x && x.en && !x.hidden).length;
+  el.textContent = mine ? '(' + mine + ')' : '';
+}
+// Parole della frase e quali sono evidenziate
+function qTokens(en) { return en.trim().split(/\s+/); }
+function qClean(w) { return norm(w).replace(/[^a-z0-9' ]/g, ''); }
+function hlIdx(x) {
+  const toks = qTokens(x.en);
+  if (Array.isArray(x.hlw)) return new Set(x.hlw.filter(i => i >= 0 && i < toks.length));
+  if (!x.hl) return new Set();
+  const h = qTokens(x.hl).map(qClean), T = toks.map(qClean);
+  for (let i = 0; i + h.length <= T.length; i++) {
+    let ok = true; for (let j = 0; j < h.length; j++) if (T[i + j] !== h[j] && !(j === h.length - 1 && T[i + j].startsWith(h[j]))) { ok = false; break; }
+    if (ok) return new Set(h.map((_, j) => i + j));
+  }
+  return new Set();
+}
+function qMarked(x, gap) {
+  const idx = hlIdx(x), toks = qTokens(x.en);
+  if (!idx.size) return esc(x.en);
+  return toks.map((t, i) => {
+    if (!idx.has(i)) return esc(t);
+    if (gap) { const p = t.match(/[.,!?;:]+$/); return `<span class="qgap">${'_'.repeat(Math.max(3, Math.min(8, t.length - (p ? p[0].length : 0))))}</span>${p ? p[0] : ''}`; }
+    const p = t.match(/[.,!?;:]+$/), w = p ? t.slice(0, -p[0].length) : t;
+    return `<mark class="qhl">${esc(w)}</mark>${p ? esc(p[0]) : ''}`;
+  }).join(' ').replace(/<\/mark> <mark class="qhl">/g, ' ');
+}
+function qHlText(x) { const idx = hlIdx(x), toks = qTokens(x.en); return [...idx].sort((a, b) => a - b).map(i => toks[i].replace(/[.,!?;:]+$/, '')).join(' '); }
+
+// ── Salvataggio dagli esercizi (☆)
+function quadFind(en) { const n = norm(en); return quadAll().find(x => norm(x.en) === n); }
+function quadStarBtn(en) {
+  const has = quadFind(en);
+  return `<button class="btn small star-btn ${has ? 'on' : ''}" onclick="starToQuad(this)" data-en="${esc(en)}">${has ? '★ Nel quaderno' : '☆ Salva nel quaderno'}</button>`;
+}
+const QUAD_SYSTEM = `You help an Italian beginner build a notebook of useful English expressions.
+You receive an English sentence and its Italian meaning. Find the expression worth memorizing: the part that cannot be translated word by word (idiom, fixed phrase, collocation, phrasal verb). If there is none, pick the most useful chunk (3 words max when possible).
+Reply ONLY with JSON, no other text: {"hl":"exact words copied from the English sentence","type":"idiom"|"formula"|"coll"|"phrasal","cat":"one of: ${'${CATS}'}","note":"IN ITALIAN, max 15 words: what it means or when to use it"}
+Inside JSON strings use single quotes, never double quotes.`;
+async function starToQuad(btn) {
+  const en = btn.getAttribute('data-en');
+  if (quadFind(en)) { btn.textContent = '★ Già nel quaderno'; return; }
+  let it = '', note = '';
+  if (currentResult && fullEnglish(currentResult.q) === en) { const q = currentResult.q; it = q.t === 'gram' ? q.item.it : q.it; note = (currentResult.r && currentResult.r.explanation) || ''; }
+  else { const h = hist.slice().reverse().find(h => h.en === en); if (h) { it = h.it; note = (h.r && h.r.explanation) || ''; }
+         else { const e = Object.values(errors).find(e => e.ref === en); if (e) { it = e.it; note = e.why || ''; } } }
+  const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  const item = { en, it, note: '', cat: MY_CAT, type: 'formula', hl: '', added: Date.now() };
+  quadTouch(id, item); updateQuadBadge();
+  btn.classList.add('on'); btn.textContent = '★ Salvata nel quaderno';
+  if (!aiEnabled()) { quadTouch(id, { note: note.slice(0, 160) }); return; }
+  btn.textContent = '★ Salvata · Claude sceglie cosa evidenziare…';
+  try {
+    const txt = await callClaude(QUAD_SYSTEM.replace('${CATS}', QUAD_CATS.join(' | ')), `English: ${en}\nItalian: ${it}`, 250);
+    const t = txt.replace(/```(?:json)?/gi, '').replace(/[“”]/g, '"'); const j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
+    const patch = {};
+    if (j.hl && hlIdx({ en, hl: String(j.hl) }).size) patch.hl = String(j.hl);
+    if (QUAD_TYPES[j.type]) patch.type = j.type;
+    if (QUAD_CATS.includes(j.cat)) patch.cat = j.cat;
+    if (j.note) patch.note = String(j.note);
+    quadTouch(id, patch);
+    btn.textContent = '★ Salvata nel quaderno' + (patch.hl ? ' · «' + patch.hl + '»' : '');
+  } catch (e) { console.warn('[Quaderno]', e); quadTouch(id, { note: note.slice(0, 160) }); btn.textContent = '★ Salvata nel quaderno'; }
+}
+
+// ── Elenco
+let quadEdit = null;
+function fillQuadFilters() {
+  const c = document.getElementById('quad-cat'); if (!c || c.options.length > 1) return;
+  c.innerHTML = '<option value="all">Tutte le situazioni</option>' + [...QUAD_CATS, MY_CAT].map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+  document.getElementById('quad-type').innerHTML = '<option value="all">Tutti i tipi</option>' + Object.entries(QUAD_TYPES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+}
+function quadFiltered() {
+  const q = norm(document.getElementById('quad-search').value || ''), c = document.getElementById('quad-cat').value,
+        ty = document.getElementById('quad-type').value, st = document.getElementById('quad-state').value;
+  return quadAll().filter(x => (c === 'all' || x.cat === c) && (ty === 'all' || x.type === ty) &&
+    (st === 'all' || (st === 'todo' && !x.known) || (st === 'known' && x.known) || (st === 'mine' && !x.base)) &&
+    (!q || norm(x.en + ' ' + x.it + ' ' + (x.note || '')).includes(q)))
+    .sort((a, b) => (b.base ? 0 : (b.added || 0)) - (a.base ? 0 : (a.added || 0)) || QUAD_CATS.indexOf(a.cat) - QUAD_CATS.indexOf(b.cat));
+}
+function renderQuad() {
+  fillQuadFilters();
+  if (quadRev) return;
+  const list = quadFiltered(), all = quadAll();
+  document.getElementById('quad-count').textContent = `${list.length} di ${all.length} espressioni · ${all.filter(x => x.known).length} imparate`;
+  const el = document.getElementById('quad-list');
+  if (!list.length) { el.innerHTML = '<div class="empty">Nessuna espressione trovata.</div>'; return; }
+  el.innerHTML = list.map(x => {
+    const editing = quadEdit === x.id;
+    const sentence = editing
+      ? `<div class="q-edit">${qTokens(x.en).map((t, i) => `<button class="qw ${hlIdx(x).has(i) ? 'on' : ''}" onclick="toggleQw('${x.id}', ${i})">${esc(t)}</button>`).join('')}</div>
+         <div class="next-hint" style="margin-top:6px">Tocca le parole da evidenziare. <button class="link" onclick="quadEdit=null; renderQuad()">Fatto</button></div>`
+      : `<div class="q-en">${qMarked(x)}</div>`;
+    return `<div class="q-card ${x.known ? 'known' : ''}">
+      <div class="q-top"><span class="tag tag-q">${esc(QUAD_TYPES[x.type] || '')}</span><span class="q-cat">${esc(x.cat || '')}</span>${x.base ? '' : '<span class="q-cat">· salvata da te</span>'}${x.known ? '<span class="q-known">✓ imparata</span>' : ''}</div>
+      <div class="row-audio">${sentence}${editing ? '' : `<button class="round-btn" type="button" onclick="speakText(quadItem('${x.id}').en, this)" title="Ascolta">${ICON_PLAY}</button>`}</div>
+      <div class="q-it">${esc(x.it || '')}</div>
+      ${x.note ? `<div class="q-note">${esc(x.note)}</div>` : ''}
+      <div class="q-actions">
+        <button class="link" onclick="quadTouch('${x.id}', { known: ${!x.known} }); renderQuad()">${x.known ? '↺ Da ripassare' : '✓ La so'}</button>
+        <button class="link" onclick="quadEdit='${x.id}'; renderQuad()">✎ Evidenzia</button>
+        <button class="link" onclick="if (confirm('Togliere questa espressione dal quaderno?')) { quadTouch('${x.id}', { hidden: true }); renderQuad(); updateQuadBadge(); }">Togli</button>
+      </div></div>`;
+  }).join('');
+}
+function toggleQw(id, i) {
+  const x = quadItem(id); const s = hlIdx(x);
+  s.has(i) ? s.delete(i) : s.add(i);
+  quadTouch(id, { hlw: [...s].sort((a, b) => a - b) });
+  renderQuad();
+}
+
+// ── Ripasso del quaderno: «frase intera» (traduci dall'italiano) o «solo evidenziato» (completa i buchi)
+let quadRev = null;
+function startQuadReview() {
+  const pool = quadFiltered();
+  if (!pool.length) { alert('Nessuna espressione da ripassare con questi filtri.'); return; }
+  const rv = x => (x.rev && x.rev.last) || 0;
+  const deck = [...shuffle(pool.filter(x => !x.known)).sort((a, b) => rv(a) - rv(b)), ...shuffle(pool.filter(x => x.known)).sort((a, b) => rv(a) - rv(b))].slice(0, 20).map(x => x.id);
+  quadRev = { deck, idx: 0, ok: 0, ko: 0, mode: document.getElementById('quad-mode').value, shown: false };
+  document.getElementById('quad-browse').style.display = 'none';
+  renderQuadReview();
+}
+function stopQuadReview() { quadRev = null; document.getElementById('quad-browse').style.display = ''; document.getElementById('quad-review').innerHTML = ''; renderQuad(); }
+function renderQuadReview() {
+  const box = document.getElementById('quad-review');
+  if (quadRev.idx >= quadRev.deck.length) {
+    box.innerHTML = `<div class="card"><div class="done-box"><h2>Ripasso finito!</h2><p>${quadRev.ok} le sapevi, ${quadRev.ko} da rivedere.</p>
+      <button class="btn primary" onclick="startQuadReview()">Altro giro</button> <button class="btn" onclick="stopQuadReview()">Torna al quaderno</button></div></div>`;
+    return;
+  }
+  const x = quadItem(quadRev.deck[quadRev.idx]); const hlMode = quadRev.mode === 'hl' && hlIdx(x).size;
+  box.innerHTML = `<div class="card">
+    <div class="card-label"><span class="tag tag-q">Quaderno</span><span>${esc(x.cat || '')}</span><span style="margin-left:auto">${quadRev.idx + 1} / ${quadRev.deck.length}</span></div>
+    <div class="q-main" style="font-size:22px">${esc(x.it || '')}</div>
+    ${hlMode ? `<div class="q-sub">Completa: <span class="q-en" style="display:inline">${qMarked(x, true)}</span></div>` : '<div class="q-sub">Traduci in inglese</div>'}
+    <div class="input-row"><textarea class="answer" id="qans" rows="2" autocapitalize="sentences" spellcheck="false" placeholder="${hlMode ? 'Le parole mancanti…' : 'Scrivi in inglese…'}"></textarea></div>
+    <div class="answer-row"><div class="feedback" id="qfb"></div>
+      <button class="btn" onclick="stopQuadReview()">Esci</button>
+      <button class="btn primary" id="qshow" onclick="showQuadAnswer()">Mostra la risposta</button></div>
+    <div id="qreveal"></div></div>`;
+  const a = document.getElementById('qans');
+  a.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!quadRev.shown) showQuadAnswer(); } });
+  quadRev.shown = false;
+  setTimeout(() => a.focus(), 60);
+}
+function showQuadAnswer() {
+  const x = quadItem(quadRev.deck[quadRev.idx]); quadRev.shown = true;
+  const hlMode = quadRev.mode === 'hl' && hlIdx(x).size;
+  const user = document.getElementById('qans').value.trim();
+  const target = hlMode ? qHlText(x) : x.en;
+  const match = user && norm(user) === norm(target);
+  document.getElementById('qfb').className = 'feedback ' + (match ? 'correct' : 'wait');
+  document.getElementById('qfb').textContent = match ? 'Giusta! ✓' : user ? 'Confronta e decidi tu' : '';
+  document.getElementById('qshow').style.display = 'none';
+  document.getElementById('qreveal').innerHTML = `<div class="reveal neutral">
+    ${user && !match ? `<span class="lbl">La tua risposta</span><div>${wordDiff(user, target).a}</div>` : ''}
+    <span class="lbl">Risposta</span><div class="row-audio"><span class="en q-en">${qMarked(x)}</span><button class="round-btn" type="button" onclick="speakText(quadItem('${x.id}').en, this)">${ICON_PLAY}</button></div>
+    ${x.note ? `<div class="q-note" style="margin-top:6px">${esc(x.note)}</div>` : ''}
+    <div class="self-btns"><button class="btn small" onclick="quadAnswer(true)">✓ La sapevo</button><button class="btn small" onclick="quadAnswer(false)">✗ Da rivedere</button></div></div>`;
+  speakText(x.en, null);
+}
+function quadAnswer(ok) {
+  const id = quadRev.deck[quadRev.idx], x = quadItem(id), r = { ...(x.rev || { n:0, ok:0, streak:0 }) };
+  r.n++; r.last = Date.now(); if (ok) { r.ok++; r.streak = (r.streak || 0) + 1; } else r.streak = 0;
+  const patch = { rev: r }; if (ok && r.streak >= 3) patch.known = true; if (!ok) patch.known = false;
+  quadTouch(id, patch);
+  if (ok) { quadRev.ok++; if (window.epScore) epScore.add(1); } else quadRev.ko++;
+  quadRev.idx++; renderQuadReview();
 }
 
 function addError(q, user, r) {
@@ -1270,9 +1642,10 @@ function skipItem() {
   document.getElementById('ans').readOnly = true;
   fb('wait', 'Saltata');
   if (q.t === 'gram') document.getElementById('q-main').innerHTML = gramSentence(q.item, q.en[0], 'ok');
-  document.getElementById('reveal').innerHTML = `<div class="reveal neutral"><span class="lbl">Risposta</span><div class="row-audio"><span class="en">${esc(fullEnglish(q))}</span>${audioBtn()}</div>${altHtml(q)}</div>`;
+  document.getElementById('reveal').innerHTML = `<div class="reveal neutral"><span class="lbl">Risposta</span><div class="row-audio"><span class="en">${esc(fullEnglish(q))}</span>${audioBtn()}</div>${altHtml(q)}<div class="self-btns">${quadStarBtn(fullEnglish(q))}</div></div>`;
   session.results[q.key] = { ok:false, skipped:true };
   addVoto(0, 1);
+  pushHist(q, '', null, true);
   setButtons('done');
   if (q.t === 'text') {
     const cur = document.querySelector('.tl.current');
@@ -1351,7 +1724,7 @@ function aiEnabled() { return !!getKey() && localStorage.getItem('ep_frasi_ai') 
 // rifiutasse questi parametri, si riprova senza, con più spazio.
 let noThinkOK = true;
 async function callClaude(system, user, maxTokens, timeoutMs) {
-  const base = { model: MODEL, system, messages:[{ role:'user', content:user }] };
+  const base = { model: MODEL, system: adaptVariant(system), messages:[{ role:'user', content:user }] };
   const tryCall = async (body) => {
     const ctrl = new AbortController(); const tmo = setTimeout(() => ctrl.abort(), timeoutMs || 30000);
     let res;
@@ -1549,11 +1922,12 @@ function speakText(text, btn) {
   window.speechSynthesis.cancel();
   if (currentSpeakBtn) currentSpeakBtn.classList.remove('playing');
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'en-US'; u.rate = 0.85; u.pitch = 0.9;
+  const uk = getVariant() === 'uk', L = uk ? 'en-GB' : 'en-US';
+  u.lang = L; u.rate = getRate(); u.pitch = 0.9;
   const voices = window.speechSynthesis.getVoices();
-  const v = voices.find(v => v.lang === 'en-US' && /allison/i.test(v.name))
-    || voices.find(v => v.lang === 'en-US' && /female|samantha|karen|victoria|moira|fiona|serena|zira|susan|amy|emma|joanna|salli|kimberly|kendra/i.test(v.name))
-    || voices.find(v => v.lang === 'en-US') || voices.find(v => v.lang.startsWith('en'));
+  const v = (uk ? voices.find(v => v.lang === L && /serena|kate|stephanie|martha|libby|sonia|amy|emma|female/i.test(v.name)) : voices.find(v => v.lang === L && /allison/i.test(v.name)))
+    || voices.find(v => v.lang === L && /female|samantha|karen|victoria|moira|fiona|serena|zira|susan|amy|emma|joanna|salli|kimberly|kendra|kate/i.test(v.name))
+    || voices.find(v => v.lang === L) || voices.find(v => v.lang.startsWith('en'));
   if (v) u.voice = v;
   if (btn) { btn.classList.add('playing'); currentSpeakBtn = btn; u.onend = u.onerror = () => btn.classList.remove('playing'); }
   window.speechSynthesis.speak(u);
@@ -1562,7 +1936,7 @@ function startVoice(btn) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return;
   if (currentRec) { try { currentRec.abort(); } catch (e) {} currentRec = null; btn.classList.remove('listening'); return; }
-  const r = new SR(); r.lang = 'en-US'; r.interimResults = false; r.maxAlternatives = 1;
+  const r = new SR(); r.lang = getVariant() === 'uk' ? 'en-GB' : 'en-US'; r.interimResults = false; r.maxAlternatives = 1;
   currentRec = r; btn.classList.add('listening');
   r.onresult = e => { const el = document.getElementById('ans'); if (el && !el.readOnly) { el.value = e.results[0][0].transcript.trim(); el.focus(); } };
   r.onend = () => { btn.classList.remove('listening'); if (currentRec === r) currentRec = null; };
@@ -1592,6 +1966,7 @@ function renderErrors() {
           ${e.your ? `<div class="err-your">${esc(e.your)}</div>` : ''}
           <div class="err-ref">${esc(e.fix && norm(e.fix) !== norm(e.ref) ? e.fix + '  ·  ' + e.ref : e.ref)}</div>
           ${e.errs && e.errs.length ? errsHtml(e.errs, e.your && (e.fix || e.ref) ? addedWords(e.your, e.fix || e.ref) : null) : e.why ? `<div class="err-why">${esc(e.why)}</div>` : ''}
+          <div class="self-btns" style="margin-top:6px">${quadStarBtn(e.ref)}</div>
           <div>${e.more ? moreBoxHtml(e.more) : aiEnabled() ? `<button class="btn small more-btn" onclick="askMoreErr('${esc(e.key)}', this)">💡 Spiegami meglio</button>` : ''}</div>
         </div>
         <div style="text-align:right">
@@ -1629,12 +2004,14 @@ function showSection(name, btn) {
     else if (fmActive(q)) { document.body.classList.add('fm'); layoutFM(); }
   }
   if (name === 'err') renderErrors();
-  if (name === 'set') updateAIBadge();
+  if (name === 'set') { updateAIBadge(); renderVoiceSettings(); }
+  if (name === 'quad') renderQuad();
 }
 
 // Chiamata dalla sincronizzazione quando arrivano dati dall'altro dispositivo
-window.__frasiApplyRemote = function(remoteStats, remoteErrors, remoteGen, remoteVoti) {
+window.__frasiApplyRemote = function(remoteStats, remoteErrors, remoteGen, remoteVoti, remoteQuad) {
   let changed = false;
+  if (mergeQuad(remoteQuad)) changed = true;
   if (mergeGen(remoteGen)) { changed = true; updateTotals(); }
   if (mergeVoti(remoteVoti)) changed = true;
   if (remoteStats) {
@@ -1670,7 +2047,7 @@ function mergeErrors(a, b) {
   Object.keys(b).forEach(k => { if (!out[k] || (b[k].ts || 0) > (out[k].ts || 0)) out[k] = b[k]; });
   return out;
 }
-window.__frasiLocalState = () => ({ stats, errors, gen: genItems, voti });
+window.__frasiLocalState = () => ({ stats, errors, gen: genItems, voti, quad });
 // Confronto indipendente dall'ordine delle chiavi (Firestore può restituirle in ordine diverso)
 window.__stableStr = function stable(v) {
   if (v === null || typeof v !== 'object') return JSON.stringify(v);
@@ -1678,11 +2055,13 @@ window.__stableStr = function stable(v) {
   return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
 };
 
-console.log('[Version] English Practice · Frasi v1.38 · 17 dicembre 2026');
+console.log('[Version] English Practice · Frasi v1.39 · 17 dicembre 2026');
 if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) document.body.classList.add('no-speech');
 if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
 fillRules();
 updateErrBadge();
+updateQuadBadge();
+updatePrevBtn();
 updateAIBadge();
 if (session && session.deck && session.deck.length && session.idx < session.deck.length) {
   if (session.type && session.mode !== 'review') {
@@ -1729,7 +2108,7 @@ async function pushNow() {
   const st = window.__frasiLocalState();
   try {
     ui('saving');
-    await setDoc(docRef, { stats: st.stats, errors: st.errors, gen: st.gen, voti: st.voti, updatedAt: Date.now() });
+    await setDoc(docRef, { stats: st.stats, errors: st.errors, gen: st.gen, voti: st.voti, quad: st.quad, updatedAt: Date.now() });
     ui('synced');
   } catch (e) { console.error('[Sync] Errore invio:', e); ui('offline', e.message || String(e)); }
 }
@@ -1742,11 +2121,11 @@ window.__frasiSync = function() { if (!docRef) return; clearTimeout(timer); time
 
 function onRemote(data, exists) {
   if (exists && data) {
-    window.__frasiApplyRemote(data.stats || {}, data.errors || {}, data.gen || [], data.voti || {});
+    window.__frasiApplyRemote(data.stats || {}, data.errors || {}, data.gen || [], data.voti || {}, data.quad || {});
     // Se lo stato locale ha qualcosa in più rispetto al cloud, lo rimandiamo (unione)
     const st = window.__frasiLocalState();
     const S = window.__stableStr;
-    const needPush = S(st.stats) !== S(data.stats || {}) || S(st.errors) !== S(data.errors || {}) || st.gen.length !== (data.gen || []).length || S(st.voti) !== S(data.voti || {});
+    const needPush = S(st.stats) !== S(data.stats || {}) || S(st.errors) !== S(data.errors || {}) || st.gen.length !== (data.gen || []).length || S(st.voti) !== S(data.voti || {}) || S(st.quad) !== S(data.quad || {});
     ready = true;
     if (needPush) window.__frasiSync();
   } else {
