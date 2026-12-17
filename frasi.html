@@ -286,7 +286,7 @@
 <body>
 
 <nav>
-  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi<span class="nav-ver">v1.39</span></span>
+  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi<span class="nav-ver">v1.40</span></span>
   <div class="nav-tabs">
     <button class="tab-btn active" onclick="showSection('ex', this)">Esercizi</button>
     <button class="tab-btn" onclick="showSection('err', this)">Errori <span id="nav-err"></span></button>
@@ -358,7 +358,7 @@
     </div>
     <div class="q-count" id="quad-count"></div>
     <div id="quad-list"></div>
-    <p class="next-hint" style="margin-top:14px">Per aggiungere una frase: negli esercizi, dopo la correzione, premi <strong>☆ Salva nel quaderno</strong>. Claude evidenzia il pezzo da imparare; con <strong>✎ Evidenzia</strong> puoi cambiarlo. Il ripasso usa i filtri scelti qui sopra.</p>
+    <p class="next-hint" style="margin-top:14px">Per aggiungere una frase: negli esercizi, dopo la correzione, premi <strong>☆ Salva nel quaderno</strong>. Claude evidenzia il pezzo da imparare; con <strong>✎ Evidenzia</strong> puoi cambiarlo. Il ripasso usa i filtri scelti qui sopra e lo corregge Claude: un'espressione diventa <strong>imparata</strong> dopo 3 risposte giuste di fila.</p>
   </div>
   <div id="quad-review"></div>
 </div>
@@ -420,7 +420,7 @@
   </div>
 </div>
 
-<div class="app-footer">English Practice · Frasi · v1.39 · 17 dicembre 2026 · Quaderno delle espressioni, frasi precedenti, voce più lenta, scelta americano/britannico</div>
+<div class="app-footer">English Practice · Frasi · v1.40 · 17 dicembre 2026 · Il ripasso del quaderno lo corregge Claude (puoi solo dissentire)</div>
 
 <script src="frasi-data.js?v=1.37"></script>
 <script src="quaderno-data.js?v=1.39"></script>
@@ -1551,7 +1551,7 @@ function renderQuad() {
       <div class="q-it">${esc(x.it || '')}</div>
       ${x.note ? `<div class="q-note">${esc(x.note)}</div>` : ''}
       <div class="q-actions">
-        <button class="link" onclick="quadTouch('${x.id}', { known: ${!x.known} }); renderQuad()">${x.known ? '↺ Da ripassare' : '✓ La so'}</button>
+        ${x.known ? `<button class="link" onclick="quadTouch('${x.id}', { known: false }); renderQuad()">↺ Rimetti da ripassare</button>` : ''}
         <button class="link" onclick="quadEdit='${x.id}'; renderQuad()">✎ Evidenzia</button>
         <button class="link" onclick="if (confirm('Togliere questa espressione dal quaderno?')) { quadTouch('${x.id}', { hidden: true }); renderQuad(); updateQuadBadge(); }">Togli</button>
       </div></div>`;
@@ -1579,7 +1579,7 @@ function stopQuadReview() { quadRev = null; document.getElementById('quad-browse
 function renderQuadReview() {
   const box = document.getElementById('quad-review');
   if (quadRev.idx >= quadRev.deck.length) {
-    box.innerHTML = `<div class="card"><div class="done-box"><h2>Ripasso finito!</h2><p>${quadRev.ok} le sapevi, ${quadRev.ko} da rivedere.</p>
+    box.innerHTML = `<div class="card"><div class="done-box"><h2>Ripasso finito!</h2><p>${quadRev.ok} giuste, ${quadRev.ko} da rivedere.</p>
       <button class="btn primary" onclick="startQuadReview()">Altro giro</button> <button class="btn" onclick="stopQuadReview()">Torna al quaderno</button></div></div>`;
     return;
   }
@@ -1591,37 +1591,99 @@ function renderQuadReview() {
     <div class="input-row"><textarea class="answer" id="qans" rows="2" autocapitalize="sentences" spellcheck="false" placeholder="${hlMode ? 'Le parole mancanti…' : 'Scrivi in inglese…'}"></textarea></div>
     <div class="answer-row"><div class="feedback" id="qfb"></div>
       <button class="btn" onclick="stopQuadReview()">Esci</button>
-      <button class="btn primary" id="qshow" onclick="showQuadAnswer()">Mostra la risposta</button></div>
+      <button class="btn primary" id="qshow" onclick="checkQuad()">Controlla</button>
+      <button class="btn primary" id="qnext" onclick="nextQuad()" style="display:none">Avanti →</button></div>
     <div id="qreveal"></div></div>`;
   const a = document.getElementById('qans');
-  a.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!quadRev.shown) showQuadAnswer(); } });
+  a.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!quadRev.shown) checkQuad(); else nextQuad(); } });
+  document.getElementById('qnext').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); nextQuad(); } });
   quadRev.shown = false;
   setTimeout(() => a.focus(), 60);
 }
-function showQuadAnswer() {
-  const x = quadItem(quadRev.deck[quadRev.idx]); quadRev.shown = true;
+// Il ripasso del quaderno lo giudica Claude, come gli esercizi: tu puoi solo dissentire.
+// Senza Claude conta solo la risposta identica a quella del quaderno.
+function quadGapSentence(x) {
+  const idx = hlIdx(x), toks = qTokens(x.en), out = [];
+  toks.forEach((t, i) => {
+    if (!idx.has(i)) { out.push(t); return; }
+    const p = t.match(/[.,!?;:]+$/);
+    if (!(idx.has(i - 1))) out.push('___' + (p ? p[0] : '')); else if (p) out[out.length - 1] += p[0];
+  });
+  return out.join(' ');
+}
+async function checkQuad() {
+  if (!quadRev || quadRev.shown || quadRev.checking) return;
+  const id = quadRev.deck[quadRev.idx], x = quadItem(id);
   const hlMode = quadRev.mode === 'hl' && hlIdx(x).size;
   const user = document.getElementById('qans').value.trim();
   const target = hlMode ? qHlText(x) : x.en;
-  const match = user && norm(user) === norm(target);
-  document.getElementById('qfb').className = 'feedback ' + (match ? 'correct' : 'wait');
-  document.getElementById('qfb').textContent = match ? 'Giusta! ✓' : user ? 'Confronta e decidi tu' : '';
+  let r;
+  if (!user) r = { verdict:'wrong', source:'empty' };
+  else if (norm(user) === norm(target)) r = { verdict:'correct', source:'local' };
+  else if (aiEnabled()) {
+    quadRev.checking = true;
+    document.getElementById('qshow').disabled = true;
+    const fb = document.getElementById('qfb'); fb.className = 'feedback wait'; fb.innerHTML = '<span class="spinner"></span>Claude sta correggendo...';
+    const q = hlMode
+      ? { t:'gram', item:{ rule:'useful everyday English expression', s: quadGapSentence(x), hint: x.note || 'expression', it: x.it }, en:[target] }
+      : { t:'speak', item:{}, it: x.it, en:[x.en] };
+    try { r = { ...(await askClaude(q, user)), source:'ai' }; }
+    catch (e) { r = { verdict:'wrong', source:'noai', err: e.message || String(e) }; }
+    quadRev.checking = false;
+    if (!quadRev || quadRev.deck[quadRev.idx] !== id) return; // nel frattempo sei uscito
+  } else r = { verdict:'wrong', source:'local' };
+  const ok = r.verdict === 'correct' || r.verdict === 'minor';
+  quadRev.shown = true;
+  document.getElementById('qans').readOnly = true;
+  quadRev.cur = { id, ok, prevRev: x.rev ? { ...x.rev } : null, prevKnown: !!x.known };
+  quadRecord(id, ok);
+  const msgs = { correct:'Giusta! ✓', minor:'Quasi perfetta ✓', understood:'Sbagliata, ma un inglese ti capirebbe ≈', wrong:'Sbagliata ✗' };
+  const fbt = r.source === 'empty' ? 'Non risposta: da rivedere' : r.source === 'noai' ? 'Claude non ha risposto: conta come da rivedere' : r.source === 'local' && !ok ? 'Non coincide con la risposta ✗' : msgs[r.verdict];
+  const fb = document.getElementById('qfb');
+  fb.className = 'feedback ' + (r.verdict === 'minor' ? 'minor' : ok ? 'correct' : r.verdict === 'understood' ? 'understood' : 'wrong');
+  fb.innerHTML = esc(fbt) + (r.source === 'ai' && r.score != null && r.verdict !== 'correct' ? `<span class="score">voto ${r.score}/10</span>` : '');
   document.getElementById('qshow').style.display = 'none';
-  document.getElementById('qreveal').innerHTML = `<div class="reveal neutral">
-    ${user && !match ? `<span class="lbl">La tua risposta</span><div>${wordDiff(user, target).a}</div>` : ''}
-    <span class="lbl">Risposta</span><div class="row-audio"><span class="en q-en">${qMarked(x)}</span><button class="round-btn" type="button" onclick="speakText(quadItem('${x.id}').en, this)">${ICON_PLAY}</button></div>
-    ${x.note ? `<div class="q-note" style="margin-top:6px">${esc(x.note)}</div>` : ''}
-    <div class="self-btns"><button class="btn small" onclick="quadAnswer(true)">✓ La sapevo</button><button class="btn small" onclick="quadAnswer(false)">✗ Da rivedere</button></div></div>`;
+  const cls = r.verdict === 'minor' ? 'mi' : ok ? 'ok' : r.verdict === 'understood' ? 'un' : 'ko';
+  let html = '';
+  if (user && r.verdict !== 'correct') {
+    const fix = r.source === 'ai' && r.corrected ? (hlMode ? target : r.corrected) : target;
+    const d = wordDiff(user, fix);
+    html += `<span class="lbl">La tua risposta</span><div>${d.a}</div><span class="lbl">Versione corretta</span><div class="en">${d.b}</div>`;
+  }
+  if (r.errs && r.errs.length) html += `<span class="lbl">Errori, dal più grave</span>${errsHtml(r.errs, null)}`;
+  if (r.explanation) html += `<span class="lbl">${ok ? 'Nota' : 'In breve'}</span><div class="why">${esc(r.explanation)}</div>`;
+  html += `<span class="lbl">Dal quaderno</span><div class="row-audio"><span class="en q-en">${qMarked(x)}</span><button class="round-btn" type="button" onclick="speakText(quadItem('${x.id}').en, this)">${ICON_PLAY}</button></div>`;
+  if (x.note) html += `<div class="q-note" style="margin-top:6px">${esc(x.note)}</div>`;
+  if (!ok && user) html += `<div class="self-btns" id="qdissent"><button class="btn small" onclick="quadDissent()">Non sono d'accordo: segna come giusta</button></div>`;
+  document.getElementById('qreveal').innerHTML = `<div class="reveal ${cls}">${html}</div>`;
+  document.getElementById('qnext').style.display = '';
+  document.getElementById('qnext').focus();
   speakText(x.en, null);
 }
-function quadAnswer(ok) {
-  const id = quadRev.deck[quadRev.idx], x = quadItem(id), r = { ...(x.rev || { n:0, ok:0, streak:0 }) };
+function quadRecord(id, ok) {
+  const x = quadItem(id), r = { ...(x.rev || { n:0, ok:0, streak:0 }) };
   r.n++; r.last = Date.now(); if (ok) { r.ok++; r.streak = (r.streak || 0) + 1; } else r.streak = 0;
   const patch = { rev: r }; if (ok && r.streak >= 3) patch.known = true; if (!ok) patch.known = false;
   quadTouch(id, patch);
   if (ok) { quadRev.ok++; if (window.epScore) epScore.add(1); } else quadRev.ko++;
-  quadRev.idx++; renderQuadReview();
 }
+function quadDissent() {
+  const c = quadRev && quadRev.cur; if (!c || c.ok) return;
+  const r = { ...(c.prevRev || { n:0, ok:0, streak:0 }) };
+  r.n++; r.last = Date.now(); r.ok++; r.streak = (r.streak || 0) + 1;
+  quadTouch(c.id, { rev: r, known: r.streak >= 3 ? true : c.prevKnown && false });
+  quadRev.ko = Math.max(0, quadRev.ko - 1); quadRev.ok++; c.ok = true;
+  if (window.epScore) epScore.add(1);
+  const fb = document.getElementById('qfb'); fb.className = 'feedback correct'; fb.textContent = 'Segnata come giusta ✓';
+  const d = document.getElementById('qdissent'); if (d) d.remove();
+}
+function nextQuad() { if (!quadRev || !quadRev.shown) return; quadRev.idx++; renderQuadReview(); }
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.defaultPrevented || !quadRev || !quadRev.shown) return;
+  if (!document.getElementById('sec-quad').classList.contains('active')) return;
+  const t = e.target; if (t && (t.tagName === 'BUTTON' || t.tagName === 'SELECT' || t.tagName === 'INPUT')) return;
+  e.preventDefault(); nextQuad();
+});
 
 function addError(q, user, r) {
   const e = errors[q.key] || { key:q.key, id:q.item.id, line:q.t === 'text' ? q.line : null, count:0 };
@@ -2055,7 +2117,7 @@ window.__stableStr = function stable(v) {
   return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
 };
 
-console.log('[Version] English Practice · Frasi v1.39 · 17 dicembre 2026');
+console.log('[Version] English Practice · Frasi v1.40 · 17 dicembre 2026');
 if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) document.body.classList.add('no-speech');
 if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
 fillRules();
