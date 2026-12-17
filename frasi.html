@@ -254,7 +254,7 @@
 <body>
 
 <nav>
-  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi<span class="nav-ver">v1.35</span></span>
+  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi<span class="nav-ver">v1.36</span></span>
   <div class="nav-tabs">
     <button class="tab-btn active" onclick="showSection('ex', this)">Esercizi</button>
     <button class="tab-btn" onclick="showSection('err', this)">Errori <span id="nav-err"></span></button>
@@ -342,7 +342,7 @@
   </div>
 </div>
 
-<div class="app-footer">English Practice · Frasi · v1.35 · 17 dicembre 2026 · L'ultima riga di ogni testo resta visibile finché non premi Avanti</div>
+<div class="app-footer">English Practice · Frasi · v1.36 · 17 dicembre 2026 · Riparate le lettere accentate sbagliate nei testi di Claude (es. «piÃ¹» → «più»)</div>
 
 <script src="frasi-data.js?v=1.34"></script>
 <script src="score.js?v=1"></script>
@@ -368,7 +368,20 @@ function saveStats()  { saveJSON('ep_frasi_stats', stats); cloudSync(); }
 function saveErrors() { saveJSON('ep_frasi_errors', errors); cloudSync(); updateErrBadge(); }
 function saveSession(){ saveJSON('ep_frasi_session', session); }
 function cloudSync() { if (window.__frasiSync) window.__frasiSync(); }
-function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+// Ripara le lettere accentate arrivate con la codifica sbagliata (es. «piÃ¹» → «più», «perchÃ©» → «perché»)
+function fixText(s) {
+  s = String(s == null ? '' : s);
+  if (!/[ÃÂâ]/.test(s)) return s;
+  s = s.replace(/â€™|â€˜/g, "'").replace(/â€œ|â€\u009d|â€/g, '"').replace(/â€"|â€"/g, '–');
+  s = s.replace(/Ã[\u00A0 ](?=[\s.,;:!?)'"]|$)/g, 'à').replace(/Ã\u00A0/g, 'à').replace(/Ã(?=\s)/g, 'à');
+  return s.replace(/[\u00C2\u00C3][\u0080-\u00BF\u2018-\u203A\u0152-\u0178\u02C6\u02DC\u2122\u0160-\u017E\u0192\u20AC]/g, m => {
+    const cp1252 = { '\u20AC':0x80,'\u201A':0x82,'\u0192':0x83,'\u201E':0x84,'\u2026':0x85,'\u2020':0x86,'\u2021':0x87,'\u02C6':0x88,'\u2030':0x89,'\u0160':0x8A,'\u2039':0x8B,'\u0152':0x8C,'\u017D':0x8E,'\u2018':0x91,'\u2019':0x92,'\u201C':0x93,'\u201D':0x94,'\u2022':0x95,'\u2013':0x96,'\u2014':0x97,'\u02DC':0x98,'\u2122':0x99,'\u0161':0x9A,'\u203A':0x9B,'\u0153':0x9C,'\u017E':0x9E,'\u0178':0x9F };
+    const b2 = cp1252[m[1]] != null ? cp1252[m[1]] : m.charCodeAt(1);
+    if (b2 < 0x80 || b2 > 0xBF) return m;
+    try { return new TextDecoder('utf-8', { fatal:true }).decode(new Uint8Array([m.charCodeAt(0), b2])); } catch (e) { return m; }
+  });
+}
+function esc(s) { return fixText(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 const TYPE_NAME = { idiom:'Espressione idiomatica', gram:'Grammatica', speak:'Frase del parlato', text:'Testo lungo', focus:'Focus' };
@@ -1360,7 +1373,7 @@ async function callClaude(system, user, maxTokens, timeoutMs) {
     console.warn('[Claude] risposta senza testo:', JSON.stringify({ stop: data.stop_reason, types: (data.content || []).map(c => c.type) }));
     throw new Error('risposta vuota' + (data.stop_reason ? ' (' + data.stop_reason + ')' : ''));
   }
-  return txt;
+  return fixText(txt);
 }
 
 const JUDGE_SYSTEM = `You are a kind, patient English teacher. Your student is an Italian adult BEGINNER (A2 level) practising English.
@@ -1644,7 +1657,7 @@ window.__stableStr = function stable(v) {
   return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
 };
 
-console.log('[Version] English Practice · Frasi v1.35 · 17 dicembre 2026');
+console.log('[Version] English Practice · Frasi v1.36 · 17 dicembre 2026');
 if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) document.body.classList.add('no-speech');
 if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
 fillRules();
