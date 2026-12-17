@@ -254,7 +254,7 @@
 <body>
 
 <nav>
-  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi<span class="nav-ver">v1.33</span></span>
+  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi<span class="nav-ver">v1.34</span></span>
   <div class="nav-tabs">
     <button class="tab-btn active" onclick="showSection('ex', this)">Esercizi</button>
     <button class="tab-btn" onclick="showSection('err', this)">Errori <span id="nav-err"></span></button>
@@ -342,9 +342,9 @@
   </div>
 </div>
 
-<div class="app-footer">English Practice · Frasi · v1.33 · 17 dicembre 2026 · Tasto «💡 Spiegami meglio»: spiegazione in più a richiesta, in un riquadro a parte</div>
+<div class="app-footer">English Practice · Frasi · v1.34 · 17 dicembre 2026 · Inglese americano come riferimento (le forme britanniche restano giuste)</div>
 
-<script src="frasi-data.js?v=1.28"></script>
+<script src="frasi-data.js?v=1.34"></script>
 <script src="score.js?v=1"></script>
 <script>
 // ════════════════════════════════════════════════════════════
@@ -550,7 +550,7 @@ const GEN_SYSTEM = `You write English practice material for an Italian adult lea
 Reply ONLY with a JSON array, no other text, no code fences. Inside JSON strings never use double quotes: use apostrophes.
 Every item must be NEW: never repeat, translate back, or closely paraphrase any existing item listed by the user.
 Vary topics a lot (home, family, work, travel, shopping, health, food, feelings, hobbies, weather, money, technology, friends, school, sport, neighbours, bureaucracy...), people, tenses and length (6 to 16 words).
-The Italian must be natural everyday Italian. The English must be correct, natural and modern. In 'en' give 1 to 3 accepted translations, the most natural first.`;
+The Italian must be natural everyday Italian. The English must be correct, natural, modern AMERICAN English (American spelling, vocabulary and usage: apartment, store, check, gotten, vacation, color...); set stories in the USA or Italy, money in dollars or euros. In 'en' give 1 to 3 accepted translations, the most natural first.`;
 
 function genSpec(type, focus) {
   if (type === 'idiom') return {
@@ -882,7 +882,7 @@ function norm(s) {
   s = s.replace(/\bok\b|\bokay\b/g, 'ok').replace(/\bmr\.|\bmrs\./g, m => m.replace('.', ''));
   s = s.replace(/[.,!?;:"()\-–—]/g, ' ').replace(/\s+/g, ' ').trim();
   // britannico/americano più comuni
-  s = s.replace(/\bpractice\b/g, 'practise').replace(/\bcenter\b/g, 'centre').replace(/\bcolor\b/g, 'colour').replace(/\bfavor\b/g, 'favour').replace(/\bapologize\b/g, 'apologise').replace(/\bcanceled\b/g, 'cancelled').replace(/\bmeters\b|\bmillimeters\b|\bcentimeter\b/g, m => m.replace('er', 're'));
+  s = s.replace(/\bpractice\b/g, 'practise').replace(/\bcenter\b/g, 'centre').replace(/\bcolor\b/g, 'colour').replace(/\bfavor\b/g, 'favour').replace(/\bapologize\b/g, 'apologise').replace(/\bcanceled\b/g, 'cancelled').replace(/\bapologize\b/g, 'apologise').replace(/\bneighbor/g, 'neighbour').replace(/\bgray\b/g, 'grey').replace(/\borganize/g, 'organise').replace(/\brealize/g, 'realise').replace(/\btraveled\b/g, 'travelled').replace(/\bflavor/g, 'flavour').replace(/\bbehavior/g, 'behaviour').replace(/\bmeters\b|\bmillimeters\b|\bcentimeter\b/g, m => m.replace('er', 're'));
   return s;
 }
 function localMatch(q, user) {
@@ -1158,7 +1158,7 @@ const MORE_SYSTEM = `You are a patient English teacher of an Italian adult begin
 The student already received a correction and explanation. Add ONE extra explanation, IN ITALIAN, MAXIMUM 2 short sentences (max 45 words in all):
 explain WHY the rule works this way (the logic behind it) and give ONE new short example sentence in English, different from the exercise.
 Do NOT repeat anything already said in the existing explanation. If the point is already fully explained, give instead a useful related tip (a common trap, a similar case, a way to remember it).
-Write every English word or sentence in single quotes. Plain text only, no lists, no titles, no markdown.`;
+Use American English in examples. Write every English word or sentence in single quotes. Plain text only, no lists, no titles, no markdown.`;
 function moreBoxHtml(text) {
   return `<div class="more-box"><span class="more-lbl">💡 Spiegazione in più · a richiesta</span><div>${esc(text)}</div></div>`;
 }
@@ -1361,9 +1361,10 @@ async function callClaude(system, user, maxTokens, timeoutMs) {
 
 const JUDGE_SYSTEM = `You are a kind, patient English teacher. Your student is an Italian adult BEGINNER (A2 level) practising English.
 You receive an exercise, the reference answer(s) and the student's answer. Judge it as a fair teacher of a beginner would: mainly GRAMMAR, then VOCABULARY only when a word is really wrong. Do not demand elegance.
+The student learns AMERICAN English: write 'corrected' and every English example in American spelling and vocabulary (color, apartment, check, gotten, vacation...).
 What is NOT an error:
 - Correct English that keeps the meaning of the Italian, even if worded differently or more simply than the reference (e.g. 'Nice!' instead of 'How kind!', 'We would like that very much' instead of 'We'd love to').
-- Capital letters, final punctuation, contractions or not, British vs American spelling.
+- Capital letters, final punctuation, contractions or not, British vs American spelling or vocabulary (British forms are correct: never count them as errors; at most mention the American form in the explanation).
 List every real error, each with a type and a severity:
 - type: 'grammatica' (tense, verb form, auxiliary, word order, articles, plurals, prepositions, pronouns, missing subject or verb), 'lessico' (wrong word, false friend, word that does not exist, idiom missing in an idiom exercise), 'ortografia' (spelling).
 - severity 'lieve': small slip that does not change the meaning and a native speaker barely notices (typo, missing or wrong article, plural -s, small word-order slip, slightly unnatural word).
@@ -1639,7 +1640,7 @@ window.__stableStr = function stable(v) {
   return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
 };
 
-console.log('[Version] English Practice · Frasi v1.33 · 17 dicembre 2026');
+console.log('[Version] English Practice · Frasi v1.34 · 17 dicembre 2026');
 if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) document.body.classList.add('no-speech');
 if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
 fillRules();
