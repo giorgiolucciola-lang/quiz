@@ -90,12 +90,12 @@ const FRASI_GRAMMAR = [
   { id:"g14", rule:"Futuro: will / going to / present continuous", s:"I'll call you when I ___ home.", hint:"get", a:["get"], it:"Ti chiamo quando arrivo a casa.", why:"Dopo WHEN, IF, AS SOON AS si usa il presente, non will." },
 
   // ── Condizionali ──
-  { id:"g15", rule:"Periodo ipotetico (if)", s:"If it rains tomorrow, we ___ at home.", hint:"stay", a:["will stay","'ll stay"], it:"Se domani piove, restiamo a casa.", why:"Primo tipo (possibile): if + presente, will + verbo." },
-  { id:"g16", rule:"Periodo ipotetico (if)", s:"If I ___ more time, I would learn to play the piano.", hint:"have", a:["had"], it:"Se avessi più tempo, imparerei a suonare il piano.", why:"Secondo tipo (ipotesi): if + past simple. Mai 'would' dopo if." },
+  { id:"g15", rule:"Periodo ipotetico (if)", s:"If it rains tomorrow, we ___ at home.", hint:"stay", a:["will stay","'ll stay"], it:"Se domani piove, restiamo a casa.", why:"Primo condizionale (first conditional, cosa possibile): if + presente, will + verbo." },
+  { id:"g16", rule:"Periodo ipotetico (if)", s:"If I ___ more time, I would learn to play the piano.", hint:"have", a:["had"], it:"Se avessi più tempo, imparerei a suonare il piano.", why:"Secondo condizionale (second conditional, ipotesi sul presente): if + past simple. Mai 'would' dopo if." },
   { id:"g17", rule:"Periodo ipotetico (if)", s:"If I were you, I ___ that job.", hint:"take", a:["would take","'d take"], it:"Se fossi in te, accetterei quel lavoro.", why:"'If I were you' + would: per dare consigli." },
-  { id:"g18", rule:"Periodo ipotetico (if)", s:"If we had left earlier, we ___ the train.", hint:"not miss", a:["wouldn't have missed","would not have missed"], it:"Se fossimo partiti prima, non avremmo perso il treno.", why:"Terzo tipo (passato irrealizzato): if + had + participio, would have + participio." },
-  { id:"g19", rule:"Periodo ipotetico (if)", s:"If you heat water to 100 degrees, it ___.", hint:"boil", a:["boils"], it:"Se scaldi l'acqua a 100 gradi, bolle.", why:"Tipo zero (verità generali): presente + presente." },
-  { id:"g20", rule:"Periodo ipotetico (if)", s:"I would have called you if I ___ your number.", hint:"know", a:["had known","'d known"], it:"Ti avrei chiamato se avessi saputo il tuo numero.", why:"Terzo tipo: if + had + participio passato." },
+  { id:"g18", rule:"Periodo ipotetico (if)", s:"If we had left earlier, we ___ the train.", hint:"not miss", a:["wouldn't have missed","would not have missed"], it:"Se fossimo partiti prima, non avremmo perso il treno.", why:"Terzo condizionale (third conditional, ipotesi sul passato che non si è avverata): if + had + participio, would have + participio." },
+  { id:"g19", rule:"Periodo ipotetico (if)", s:"If you heat water to 100 degrees, it ___.", hint:"boil", a:["boils"], it:"Se scaldi l'acqua a 100 gradi, bolle.", why:"Condizionale zero (zero conditional, verità generali): presente + presente." },
+  { id:"g20", rule:"Periodo ipotetico (if)", s:"I would have called you if I ___ your number.", hint:"know", a:["had known","'d known"], it:"Ti avrei chiamato se avessi saputo il tuo numero.", why:"Terzo condizionale (third conditional, ipotesi sul passato): if + had + participio passato." },
   { id:"g21", rule:"Periodo ipotetico (if)", s:"I wish I ___ speak English fluently.", hint:"can (al passato)", a:["could"], it:"Vorrei saper parlare inglese fluentemente.", why:"WISH + past simple per un desiderio sul presente." },
 
   // ── Used to / be used to ──
