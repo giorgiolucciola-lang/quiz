@@ -286,7 +286,7 @@
 <body>
 
 <nav>
-  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi<span class="nav-ver">v1.40</span></span>
+  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi<span class="nav-ver">v1.41</span></span>
   <div class="nav-tabs">
     <button class="tab-btn active" onclick="showSection('ex', this)">Esercizi</button>
     <button class="tab-btn" onclick="showSection('err', this)">Errori <span id="nav-err"></span></button>
@@ -420,7 +420,7 @@
   </div>
 </div>
 
-<div class="app-footer">English Practice · Frasi · v1.40 · 17 dicembre 2026 · Il ripasso del quaderno lo corregge Claude (puoi solo dissentire)</div>
+<div class="app-footer">English Practice · Frasi · v1.41 · 18 dicembre 2026 · Le frasi nuove vengono rilette da un «insegnante di italiano» prima dell'uso</div>
 
 <script src="frasi-data.js?v=1.37"></script>
 <script src="quaderno-data.js?v=1.39"></script>
@@ -655,7 +655,7 @@ const GEN_SYSTEM = `You write English practice material for an Italian adult lea
 Reply ONLY with a JSON array, no other text, no code fences. Inside JSON strings never use double quotes: use apostrophes.
 Every item must be NEW: never repeat, translate back, or closely paraphrase any existing item listed by the user.
 Vary topics a lot (home, family, work, travel, shopping, health, food, feelings, hobbies, weather, money, technology, friends, school, sport, neighbours, bureaucracy...), people, tenses and length (6 to 16 words).
-The Italian must be natural everyday Italian. The English must be correct, natural, modern AMERICAN English (American spelling, vocabulary and usage: apartment, store, check, gotten, vacation, color...); set stories in the USA or Italy, money in dollars or euros. In 'en' give 1 to 3 accepted translations, the most natural first.`;
+The Italian must be natural, correct everyday Italian, as a native Italian speaker would say it: no calques from English (e.g. 'sarebbero più sani', never 'starebbero più sani'). The English must be correct, natural, modern AMERICAN English (American spelling, vocabulary and usage: apartment, store, check, gotten, vacation, color...); set stories in the USA or Italy, money in dollars or euros. In 'en' give 1 to 3 accepted translations, the most natural first.`;
 
 const FOCUS_IT_HINT = {
   c2: ' SECOND conditional ONLY: Italian se + congiuntivo imperfetto (se avessi, se fossi, se potessi) and condizionale presente (farei, sarei, potrei). NEVER a past hypothesis: no se avessi fatto, no avrei fatto, no would have.',
@@ -730,7 +730,26 @@ ${spec.existing.map(s => '- ' + s).join('\n')}`;
     item.gen = Date.now();
     out.push(item);
   });
-  return out;
+  return proofreadItalian(type, out);
+}
+// Rilettura dell'italiano: un insegnante madrelingua corregge le frasi italiane poco naturali
+// (es. «starebbero più sani» → «sarebbero più sani») senza cambiarne il significato.
+const IT_PROOF_SYSTEM = `Sei un insegnante di italiano madrelingua. Ricevi un elenco numerato di frasi italiane scritte per esercizi di traduzione.
+Correggi solo le frasi che un italiano non direbbe così: errori, calchi dall'inglese, parole o costruzioni innaturali (es. 'starebbero più sani' → 'sarebbero più sani'). Non cambiare il significato, i tempi verbali o la struttura grammaticale (se, congiuntivo, condizionale…): servono per l'esercizio.
+Rispondi SOLO con un array JSON di stringhe, una per frase, nello stesso ordine e nello stesso numero; le frasi già corrette vanno copiate identiche. Niente altro testo.`;
+async function proofreadItalian(type, items) {
+  if (!items.length) return items;
+  const refs = [];
+  items.forEach(x => { if (type === 'text') x.lines.forEach(l => refs.push(l)); else refs.push(x); });
+  try {
+    const txt = await callClaude(IT_PROOF_SYSTEM, refs.map((r, i) => (i + 1) + '. ' + r.it).join('\n'), 3000, 60000);
+    const t = txt.replace(/```(?:json)?/gi, ''); const arr = JSON.parse(t.slice(t.indexOf('['), t.lastIndexOf(']') + 1));
+    if (Array.isArray(arr) && arr.length === refs.length) arr.forEach((v, i) => {
+      v = String(v || '').replace(/^\d+\.\s*/, '').trim();
+      if (v && v !== refs[i].it) { console.log('[Nuove frasi] italiano corretto:', refs[i].it, '→', v); refs[i].it = v; }
+    });
+  } catch (e) { console.warn('[Nuove frasi] rilettura dell\'italiano non riuscita:', e); }
+  return items;
 }
 async function generateNew(type, rule, need) {
   // Ne chiedo qualcuna in più, così il prossimo giro parte subito
@@ -2117,7 +2136,7 @@ window.__stableStr = function stable(v) {
   return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
 };
 
-console.log('[Version] English Practice · Frasi v1.40 · 17 dicembre 2026');
+console.log('[Version] English Practice · Frasi v1.41 · 18 dicembre 2026');
 if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) document.body.classList.add('no-speech');
 if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
 fillRules();
