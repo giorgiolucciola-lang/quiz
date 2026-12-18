@@ -286,7 +286,7 @@
 <body>
 
 <nav>
-  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi<span class="nav-ver">v1.41</span></span>
+  <span class="nav-title"><a href="index.html">← Quiz parole</a>Frasi<span class="nav-ver">v1.42</span></span>
   <div class="nav-tabs">
     <button class="tab-btn active" onclick="showSection('ex', this)">Esercizi</button>
     <button class="tab-btn" onclick="showSection('err', this)">Errori <span id="nav-err"></span></button>
@@ -420,7 +420,7 @@
   </div>
 </div>
 
-<div class="app-footer">English Practice · Frasi · v1.41 · 18 dicembre 2026 · Le frasi nuove vengono rilette da un «insegnante di italiano» prima dell'uso</div>
+<div class="app-footer">English Practice · Frasi · v1.42 · 18 dicembre 2026 · Condizionali: circa una frase nuova su tre con la conseguenza all'inizio</div>
 
 <script src="frasi-data.js?v=1.37"></script>
 <script src="quaderno-data.js?v=1.39"></script>
@@ -657,10 +657,12 @@ Every item must be NEW: never repeat, translate back, or closely paraphrase any 
 Vary topics a lot (home, family, work, travel, shopping, health, food, feelings, hobbies, weather, money, technology, friends, school, sport, neighbours, bureaucracy...), people, tenses and length (6 to 16 words).
 The Italian must be natural, correct everyday Italian, as a native Italian speaker would say it: no calques from English (e.g. 'sarebbero più sani', never 'starebbero più sani'). The English must be correct, natural, modern AMERICAN English (American spelling, vocabulary and usage: apartment, store, check, gotten, vacation, color...); set stories in the USA or Italy, money in dollars or euros. In 'en' give 1 to 3 accepted translations, the most natural first.`;
 
+// Ordine delle due parti: in circa un terzo delle frasi la conseguenza viene prima (più impegnativo)
+const COND_ORDER = ' VARY THE ORDER: in about one item out of three put the consequence FIRST and the if-clause after, both in Italian and in English, with no comma (e.g. Sarei più tranquillo se avessi un lavoro fisso. = I would be calmer if I had a steady job.). Also vary affirmative, negative and question forms.';
 const FOCUS_IT_HINT = {
-  c2: ' SECOND conditional ONLY: Italian se + congiuntivo imperfetto (se avessi, se fossi, se potessi) and condizionale presente (farei, sarei, potrei). NEVER a past hypothesis: no se avessi fatto, no avrei fatto, no would have.',
-  c3: ' THIRD conditional ONLY: Italian se + congiuntivo trapassato (se avessi fatto, se fossi andato) and condizionale passato (avrei fatto, sarei andato); English if + had + past participle, would have + past participle.',
-  mix: ' MIXED conditional ONLY: one half about the past and the other about the present (e.g. se avessi studiato, adesso sarei...; se fossi più alto, sarei entrato...).'
+  c2: ' SECOND conditional ONLY: Italian se + congiuntivo imperfetto (se avessi, se fossi, se potessi) and condizionale presente (farei, sarei, potrei). NEVER a past hypothesis: no se avessi fatto, no avrei fatto, no would have.' + COND_ORDER,
+  c3: ' THIRD conditional ONLY: Italian se + congiuntivo trapassato (se avessi fatto, se fossi andato) and condizionale passato (avrei fatto, sarei andato); English if + had + past participle, would have + past participle.' + COND_ORDER,
+  mix: ' MIXED conditional ONLY: one half about the past and the other about the present (e.g. se avessi studiato, adesso sarei...; se fossi più alto, sarei entrato...).' + COND_ORDER
 };
 function genSpec(type, focus) {
   if (type === 'idiom') return {
@@ -2136,7 +2138,7 @@ window.__stableStr = function stable(v) {
   return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
 };
 
-console.log('[Version] English Practice · Frasi v1.41 · 18 dicembre 2026');
+console.log('[Version] English Practice · Frasi v1.42 · 18 dicembre 2026');
 if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) document.body.classList.add('no-speech');
 if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
 fillRules();
